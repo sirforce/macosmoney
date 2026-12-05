@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>MacMoney</title>
+    <link>https://github.com/sirforce/macosmoney</link>
+    <description>MacMoney updates</description>
+    <language>en</language>
+    <item>
+      <title>MacMoney 0.12</title>
+      <pubDate>Sat, 05 Dec 2026 06:14:53 GMT</pubDate>
+      <sparkle:version>13</sparkle:version>
+      <sparkle:shortVersionString>0.12</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li>The first update delivered through MacMoney's automatic updater. If you're running 0.11.1, MacMoney offers it by itself or when you choose MacMoney ▸ Check for Updates….</li>
+<li>For anyone building from source: running the tests no longer opens your real data file or the full MacMoney window. The test run uses an empty in-memory store instead.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.12/MacMoney-0.12.dmg" length="15790357" type="application/octet-stream" sparkle:edSignature="OziQ9aYMMbzUrNFCES77R6At6/uUap60fH/ZB01m4HDvDyBGqLvyCrZ9KbK49zVkG+1rq3bbeGZYk0WEPhrdBw=="/>
+    </item>
+  </channel>
+</rss>
