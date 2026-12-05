@@ -33,7 +33,7 @@ Add tests with **synthetic data** (in-memory `ModelContainer`); see `BillTests` 
 ## App icon and releases
 
 - The icon is drawn in code in `tools/icon/AppIcon.swift`. Run `tools/icon/make-icons.sh` after changing it to regenerate the asset catalog.
-- `tools/release/release.sh` builds a signed, notarized app and DMG and installs it. It needs your own Developer ID certificate and a `tools/release/release.env` (git-ignored; copy `release.env.example`). Never commit your team ID or credentials. See [Releasing](docs/releasing.md).
+- `tools/release/release.sh` builds a signed, notarized app and DMG and installs it. It needs your own Developer ID certificate and a `tools/release/release.env` (git-ignored; copy `release.env.example`). Never commit your team ID or credentials. `tools/release/publish.sh` puts a finished build on GitHub and in the update feed. See [Releasing](docs/releasing.md).
 - The version is `MARKETING_VERSION` in `App/project.yml`; release builds number themselves from the git commit count.
 
 ## Money format discoveries
@@ -42,4 +42,4 @@ If you work out something new about Money's schema (investment lots, loan detail
 
 ## Style
 
-Follow the surrounding code: small focused types, doc comments on anything non-obvious, and no third-party Swift dependencies.
+Follow the surrounding code: small focused types, doc comments on anything non-obvious, and no third-party Swift dependencies other than [Sparkle](https://sparkle-project.org) for automatic updates.

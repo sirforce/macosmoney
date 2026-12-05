@@ -24,5 +24,11 @@
 	<string>public.app-category.finance</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Brent Ferree. MIT License.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/sirforce/macosmoney/main/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>9oT4KpU/BECX5OOyGtMW3nPlpBLlygzxfzWNWi1RZxo=</string>
 </dict>
 </plist>

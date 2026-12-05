@@ -4,6 +4,11 @@ options:
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
+packages:
+  # Auto-update (the one third-party dependency). Appcast: appcast.xml at the repo root on main.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.6.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -11,7 +16,7 @@ settings:
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
-    MARKETING_VERSION: "0.11"
+    MARKETING_VERSION: "0.11.1"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   MacMoney:
@@ -25,6 +30,8 @@ targets:
       - path: ../tools/mny-export/lib
         type: folder
         buildPhase: resources
+    dependencies:
+      - package: Sparkle
     preBuildScripts:
       - name: Build mny-export
         script: |
@@ -40,6 +47,9 @@ targets:
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.finance
         NSHumanReadableCopyright: "Copyright © 2026 Brent Ferree. MIT License."
+        SUFeedURL: https://raw.githubusercontent.com/sirforce/macosmoney/main/appcast.xml
+        SUPublicEDKey: "9oT4KpU/BECX5OOyGtMW3nPlpBLlygzxfzWNWi1RZxo="
+        SUEnableAutomaticChecks: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.macmoney.MacMoney

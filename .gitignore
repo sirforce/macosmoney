@@ -34,3 +34,6 @@ import/
 *.ofx
 *.qfx
 *.qbo
+
+# Sparkle private key exports (docs/releasing.md)
+sparkle-private-key*

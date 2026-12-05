@@ -28,6 +28,7 @@
 		41B6976D839804B7A8EDF1C0 /* ScheduleC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99885047A8A897C6A5782C47 /* ScheduleC.swift */; };
 		4253ADC378576EC7703E8502 /* BillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908346A220DEFF9A0FAF9724 /* BillStore.swift */; };
 		43420DE413C02860775B9EF9 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FAD3ABB7E2DA736D7CD645 /* Forecast.swift */; };
+		435E46DCD05D167CD3D03B83 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A97E2530E0DA1B56E323784 /* Updater.swift */; };
 		4E0B517E0136DE3815FAE0A7 /* EntryUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673D1CCE0FF1899AB1A36172 /* EntryUndo.swift */; };
 		4F0EAEF93A9C3701D80D8B37 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F7749E45A7FB1C1EE07775 /* AppSettings.swift */; };
 		50F0B8171A48F158F8B618E3 /* Reconcile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A341B17587506BC2AD96DD7 /* Reconcile.swift */; };
@@ -46,6 +47,7 @@
 		817AD3B514FC725D078DECC4 /* MacMoneyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE09B62E2FB106FDE52EEE82 /* MacMoneyApp.swift */; };
 		81E6814F10930DB6ED2B930A /* AccountOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D024B26B5082BFCBC55AE5C3 /* AccountOrderTests.swift */; };
 		84E8294F855FF84D73BF724C /* CSV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B043CB85F380384E9D9DDDE /* CSV.swift */; };
+		87BA7A0EF145976BE8745DB6 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 19FC1FCEB1C99C60EC93CDD0 /* Sparkle */; };
 		8DB7D256B851BD1302DB9B74 /* XLSX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F17417A88EA63BC248BEAAE /* XLSX.swift */; };
 		8E1A0E76930FAD74A28E3F9A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3B18827E5C7F0F4C12AEA539 /* Assets.xcassets */; };
 		8FD5118F9D288215087D50D4 /* BillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84DCC552786B1DE850BB0B67 /* BillTests.swift */; };
@@ -102,6 +104,7 @@
 		2FFA8C54D7D203126D4F2B75 /* BackupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupViews.swift; sourceTree = "<group>"; };
 		303D27809B5A603AF544C1B8 /* BusinessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessView.swift; sourceTree = "<group>"; };
 		335098EA8D132FE68B248C00 /* TagTransactionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagTransactionsView.swift; sourceTree = "<group>"; };
+		3A97E2530E0DA1B56E323784 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		3B18827E5C7F0F4C12AEA539 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3BFA56F94398FB95794AFAD3 /* PayeeCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayeeCleaner.swift; sourceTree = "<group>"; };
 		3F9C392E21426C60B25DAB32 /* AmazonExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmazonExport.swift; sourceTree = "<group>"; };
@@ -166,6 +169,17 @@
 		F81897E87E4D6FF68725634E /* lib */ = {isa = PBXFileReference; lastKnownFileType = folder; name = lib; path = "../tools/mny-export/lib"; sourceTree = SOURCE_ROOT; };
 		FEB314043D5F0DBEF672AF2C /* ReportPeriod.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportPeriod.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		05E22951BBC263511460E3B4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87BA7A0EF145976BE8745DB6 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		03210F040E92A0D67481704B /* Import */ = {
@@ -277,6 +291,7 @@
 				8A341B17587506BC2AD96DD7 /* Reconcile.swift */,
 				FEB314043D5F0DBEF672AF2C /* ReportPeriod.swift */,
 				99885047A8A897C6A5782C47 /* ScheduleC.swift */,
+				3A97E2530E0DA1B56E323784 /* Updater.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -389,6 +404,7 @@
 				894C97A3CDC78D30ED34742F /* Build mny-export */,
 				A28C602D36A2BCFA1848E430 /* Sources */,
 				C19B19E7E7D800092836A7FA /* Resources */,
+				05E22951BBC263511460E3B4 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -396,6 +412,7 @@
 			);
 			name = MacMoney;
 			packageProductDependencies = (
+				19FC1FCEB1C99C60EC93CDD0 /* Sparkle */,
 			);
 			productName = MacMoney;
 			productReference = 89D4D82A3EFC5A551DCB4C27 /* MacMoney.app */;
@@ -427,6 +444,9 @@
 			);
 			mainGroup = CC5E42FDBED5EA47ADD19039;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				AFB1EA210E905C31F3CCAC35 /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 6A40248F66EC8D12B22263CD /* Products */;
 			projectDirPath = "";
@@ -532,6 +552,7 @@
 				41B6976D839804B7A8EDF1C0 /* ScheduleC.swift in Sources */,
 				989EAD29D4C559E41B7A91E6 /* SetBalanceView.swift in Sources */,
 				11AEA7E03552EA06AE208C2F /* TagTransactionsView.swift in Sources */,
+				435E46DCD05D167CD3D03B83 /* Updater.swift in Sources */,
 				8DB7D256B851BD1302DB9B74 /* XLSX.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -623,7 +644,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.11;
+				MARKETING_VERSION = 0.11.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -720,7 +741,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.11;
+				MARKETING_VERSION = 0.11.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -797,6 +818,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AFB1EA210E905C31F3CCAC35 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		19FC1FCEB1C99C60EC93CDD0 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AFB1EA210E905C31F3CCAC35 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 8C7FBCFE486A776A9EA9F7A3 /* Project object */;
 }

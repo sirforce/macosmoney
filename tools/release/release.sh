@@ -63,6 +63,18 @@ xcodebuild -project App/MacMoney.xcodeproj -scheme MacMoney -configuration Relea
   ENABLE_HARDENED_RUNTIME=YES OTHER_CODE_SIGN_FLAGS="--timestamp" CURRENT_PROJECT_VERSION="$BUILD"
 ditto "$OUT/MacMoney.xcarchive/Products/Applications/MacMoney.app" "$APP"
 
+step "Signing Sparkle's helpers, then the app"
+# Notarization needs every nested executable signed with our Developer ID, hardened runtime and a
+# timestamp. Inside out: Sparkle's helpers, the framework, then the app itself.
+SPK="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+sign() { codesign -f -s "$SIGN_IDENTITY" -o runtime --timestamp "$@"; }
+sign "$SPK/XPCServices/Installer.xpc"
+sign --preserve-metadata=entitlements "$SPK/XPCServices/Downloader.xpc"
+sign "$SPK/Autoupdate"
+sign "$SPK/Updater.app"
+sign "$APP/Contents/Frameworks/Sparkle.framework"
+sign --preserve-metadata=entitlements,requirements,flags "$APP"
+
 step "Verifying signature"
 codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv "$APP" 2>&1 | grep -E "Authority=Developer ID|flags=.*runtime|TeamIdentifier" || fail "Unexpected signature"

@@ -104,11 +104,12 @@ struct EntryFormView: View {
                         .onSubmit { save() }
                 }
                 GridRow {
-                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    Text("Status:")
                     Picker("Status", selection: $draft.status) {
                         ForEach(ClearedStatus.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .labelsHidden()
                     .frame(width: 300)
                     .focusable()
                     .focused($focus, equals: .status)

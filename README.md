@@ -55,7 +55,7 @@ Or open `App/MacMoney.xcodeproj` in Xcode and press Run. The first build downloa
 
 Use the **Release** configuration for day-to-day use; it's much faster with large registers.
 
-To produce a signed, notarized app and DMG and install it in `/Applications`, use `tools/release/release.sh`. See **[Releasing](docs/releasing.md)**.
+To produce a signed, notarized app and DMG and install it in `/Applications`, use `tools/release/release.sh`; `tools/release/publish.sh` publishes it as an automatic update. See **[Releasing](docs/releasing.md)**.
 
 ## Try it with sample data
 
@@ -94,7 +94,8 @@ Nothing is sent anywhere. The app makes no network connections. The only downloa
 - [Schedule C & Businesses](docs/schedule-c.md): setting up businesses, tagging, vehicles, reports
 - [Architecture](docs/architecture.md): code layout, data model, performance design
 - [Money File Format Notes](docs/money-file-format.md): what we learned about Money's internal schema
-- [Releasing](docs/releasing.md): signing, notarizing, the DMG and the app icon
+- [Releasing](docs/releasing.md): signing, notarizing, the DMG, automatic updates and the app icon
+- [Release Notes](docs/release-notes.md): what changed in each version
 - [Sample Data, Screenshots and the Project Page](docs/demo-and-screenshots.md): demo mode, how the pictures are made, and what to update when a feature ships
 - [Project page details](docs/project-page/README.md): features, technical highlights and every screenshot in one place
 - [Contributing](CONTRIBUTING.md)

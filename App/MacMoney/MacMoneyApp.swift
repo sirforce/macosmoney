@@ -6,6 +6,7 @@ struct MacMoneyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     let container: ModelContainer
     @State private var index = LedgerIndex()
+    private let updater = Updater.shared
 
     init() {
         Backup.registerDefaults()
@@ -31,6 +32,9 @@ struct MacMoneyApp: App {
         .modelContainer(container)
         .defaultSize(width: 1400, height: 900)
         .commands {
+            CommandGroup(after: .appInfo) {
+                CheckForUpdatesCommand(updater: updater)
+            }
             CommandGroup(after: .saveItem) {
                 Button("Backups…") { NotificationCenter.default.post(name: .showBackups, object: nil) }
                     .keyboardShortcut("b", modifiers: [.command, .shift])
