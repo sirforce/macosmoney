@@ -2,6 +2,11 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.12
+
+- The first update delivered through MacMoney's automatic updater. If you're running 0.11.1, MacMoney offers it by itself or when you choose MacMoney ▸ Check for Updates….
+- For anyone building from source: running the tests no longer opens your real data file or the full MacMoney window. The test run uses an empty in-memory store instead.
+
 ## 0.11.1
 
 - **Automatic updates:** MacMoney checks for new versions and offers to install them, keeping your data and backups. You can also choose MacMoney ▸ Check for Updates… at any time. Updates are signed, and MacMoney installs only ones signed by this project.
