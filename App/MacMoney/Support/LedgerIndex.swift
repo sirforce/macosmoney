@@ -68,6 +68,9 @@ final class LedgerIndex {
     private(set) var payeeUsage: [PersistentIdentifier: (count: Int, last: Date)] = [:]
 
     @ObservationIgnored private var observer: NSObjectProtocol?
+    /// The context being watched. Kept here so the save observer reads it on the main actor
+    /// instead of capturing a non-Sendable `ModelContext`.
+    @ObservationIgnored private var observedContext: ModelContext?
     @ObservationIgnored private var categoryName: [PersistentIdentifier: String] = [:]
     @ObservationIgnored private var payeeName: [PersistentIdentifier: String] = [:]
     @ObservationIgnored private var hiddenPayees = Set<PersistentIdentifier>()
@@ -75,6 +78,7 @@ final class LedgerIndex {
 
     func start(_ context: ModelContext) {
         guard observer == nil else { return }
+        observedContext = context
         rebuild(context)
         observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: context, queue: .main) { [weak self] note in
             let info = note.userInfo ?? [:]
@@ -82,7 +86,7 @@ final class LedgerIndex {
             let updated = info[ModelContext.NotificationKey.updatedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
             let deleted = info[ModelContext.NotificationKey.deletedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
             MainActor.assumeIsolated {
-                guard let self else { return }
+                guard let self, let context = self.observedContext else { return }
                 if !self.applyIncremental(context, changed: inserted + updated, deleted: deleted) { self.rebuild(context) }
             }
         }
