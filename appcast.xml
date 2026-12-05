@@ -6,6 +6,24 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.12.1</title>
+      <pubDate>Sat, 05 Dec 2026 06:29:08 GMT</pubDate>
+      <sparkle:version>16</sparkle:version>
+      <sparkle:shortVersionString>0.12.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<p>Everything from 0.11.1 and 0.12 in one place:</p>
+<ul>
+<li><b>Automatic updates:</b> MacMoney checks for new versions and offers to install them, keeping your data and backups. You can also choose MacMoney ▸ Check for Updates… at any time. Updates are signed, and MacMoney installs only ones signed by this project. If you're on 0.10 or 0.11, install this version from the disk image once; after that, updates arrive by themselves.</li>
+<li>The <b>Status</b> label in the transaction form no longer wraps one letter group per line.</li>
+<li>For anyone building from source: running the tests no longer opens your real data file or the full MacMoney window (the test run uses an empty in-memory store instead).</li>
+<li>For anyone building from source: the build no longer shows two Swift concurrency warnings from the ledger index.</li>
+<li>For anyone building from source: Xcode no longer fails with "unable to type-check this expression in reasonable time" in <code>Forecast.swift</code> (fixed in 0.10).</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.12.1/MacMoney-0.12.1.dmg" length="15787713" type="application/octet-stream" sparkle:edSignature="f8JOlyB2lXp/TzOWC296aeWiCapSQ54Cya7lSB95xnq7YeG6nko3Zfxr+x7Q2OnT7wU3W0D8rkPebe4yZdyfAQ=="/>
+    </item>
+    <item>
       <title>MacMoney 0.12</title>
       <pubDate>Sat, 05 Dec 2026 06:14:53 GMT</pubDate>
       <sparkle:version>13</sparkle:version>
