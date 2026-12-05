@@ -10,6 +10,10 @@ struct MacMoneyApp: App {
 
     init() {
         Backup.registerDefaults()
+        if TestHost.isOn {
+            container = Self.makeTestContainer()   // never the real data file
+            return
+        }
         if DemoMode.isOn {
             DemoMode.prepare()         // sample data in its own folder; your real data is never opened
         } else {
@@ -21,49 +25,65 @@ struct MacMoneyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environment(index)
-                .task {
-                    _ = AppSettings.current(in: container.mainContext)   // makes it, moving old preferences in
-                    index.start(container.mainContext)
-                    if DemoTour.isOn { await DemoTour.run(context: container.mainContext) }
-                }
+            if TestHost.isOn {
+                Text("Running tests").frame(width: 240, height: 80)
+            } else {
+                mainWindow
+            }
         }
         .modelContainer(container)
         .defaultSize(width: 1400, height: 900)
-        .commands {
-            CommandGroup(after: .appInfo) {
-                CheckForUpdatesCommand(updater: updater)
-            }
-            CommandGroup(after: .saveItem) {
-                Button("Backups…") { NotificationCenter.default.post(name: .showBackups, object: nil) }
-                    .keyboardShortcut("b", modifiers: [.command, .shift])
-                Button("Check Data File…") { NotificationCenter.default.post(name: .showDataCheck, object: nil) }
-            }
-            CommandGroup(after: .importExport) {
-                Button("Import from Microsoft Money…") {
-                    NotificationCenter.default.post(name: .showMoneyImport, object: nil)
-                }
-                .keyboardShortcut("i", modifiers: [.command, .shift])
-                Button("Import Bank Files…") {
-                    NotificationCenter.default.post(name: .showBankImport, object: nil)
-                }
-                .keyboardShortcut("u", modifiers: [.command, .shift])
-            }
-            CommandGroup(after: .textEditing) {
-                Button("Find Transactions…") {
-                    NotificationCenter.default.post(name: .showFind, object: nil)
-                }
-                .keyboardShortcut("f", modifiers: [.command, .shift])
-            }
-            CommandMenu("Account") {
-                Button("Balance Account…") { NotificationCenter.default.post(name: .balanceAccount, object: nil) }
-                    .keyboardShortcut("r", modifiers: [.command, .shift])
-                Button("Set Balance…") { NotificationCenter.default.post(name: .setBalance, object: nil) }
-            }
-        }
+        .commands { menuCommands }
 
         Settings { SettingsView() }
+    }
+
+    private var mainWindow: some View {
+        ContentView()
+            .environment(index)
+            .task {
+                _ = AppSettings.current(in: container.mainContext)   // makes it, moving old preferences in
+                index.start(container.mainContext)
+                if DemoTour.isOn { await DemoTour.run(context: container.mainContext) }
+            }
+    }
+
+    @CommandsBuilder private var menuCommands: some Commands {
+        CommandGroup(after: .appInfo) {
+            CheckForUpdatesCommand(updater: updater)
+        }
+        CommandGroup(after: .saveItem) {
+            Button("Backups…") { NotificationCenter.default.post(name: .showBackups, object: nil) }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Check Data File…") { NotificationCenter.default.post(name: .showDataCheck, object: nil) }
+        }
+        CommandGroup(after: .importExport) {
+            Button("Import from Microsoft Money…") {
+                NotificationCenter.default.post(name: .showMoneyImport, object: nil)
+            }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
+            Button("Import Bank Files…") {
+                NotificationCenter.default.post(name: .showBankImport, object: nil)
+            }
+            .keyboardShortcut("u", modifiers: [.command, .shift])
+        }
+        CommandGroup(after: .textEditing) {
+            Button("Find Transactions…") {
+                NotificationCenter.default.post(name: .showFind, object: nil)
+            }
+            .keyboardShortcut("f", modifiers: [.command, .shift])
+        }
+        CommandMenu("Account") {
+            Button("Balance Account…") { NotificationCenter.default.post(name: .balanceAccount, object: nil) }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+            Button("Set Balance…") { NotificationCenter.default.post(name: .setBalance, object: nil) }
+        }
+    }
+
+    /// An empty in-memory store for test runs; the tests build their own containers.
+    static func makeTestContainer() -> ModelContainer {
+        let config = ModelConfiguration(schema: Schema(Schema1.models), isStoredInMemoryOnly: true)
+        return try! ModelContainer(for: Schema(Schema1.models), configurations: config)
     }
 
     /// The store lives in ~/Library/Application Support/MacMoney/. It is a standard SQLite file.
@@ -92,6 +112,7 @@ extension Notification.Name {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Money-style "back up on exit". SwiftData saves are already on disk, so a snapshot here is complete.
     func applicationWillTerminate(_ notification: Notification) {
+        guard !TestHost.isOn else { return }
         Backup.makeAutomaticIfDue()
     }
 }
