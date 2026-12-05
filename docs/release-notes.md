@@ -2,6 +2,16 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.12.1
+
+Everything from 0.11.1 and 0.12 in one place:
+
+- **Automatic updates:** MacMoney checks for new versions and offers to install them, keeping your data and backups. You can also choose MacMoney ▸ Check for Updates… at any time. Updates are signed, and MacMoney installs only ones signed by this project. If you're on 0.10 or 0.11, install this version from the disk image once; after that, updates arrive by themselves.
+- The **Status** label in the transaction form no longer wraps one letter group per line.
+- For anyone building from source: running the tests no longer opens your real data file or the full MacMoney window (the test run uses an empty in-memory store instead).
+- For anyone building from source: the build no longer shows two Swift concurrency warnings from the ledger index.
+- For anyone building from source: Xcode no longer fails with "unable to type-check this expression in reasonable time" in `Forecast.swift` (fixed in 0.10).
+
 ## 0.12
 
 - The first update delivered through MacMoney's automatic updater. If you're running 0.11.1, MacMoney offers it by itself or when you choose MacMoney ▸ Check for Updates….
