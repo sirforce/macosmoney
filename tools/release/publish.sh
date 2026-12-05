@@ -76,7 +76,7 @@ $(python3 tools/release/appcast.py notes "$VERSION")
 Keep your original \`.mny\` file; MacMoney never modifies it. See the [User Guide](https://github.com/$REPO/blob/$TAG/docs/user-guide.md) and [all release notes](https://github.com/$REPO/blob/$TAG/docs/release-notes.md).
 EOF
 gh release create "$TAG" "$DMG" --target "$(git rev-parse HEAD)" --title "MacMoney $VERSION" \
-  --notes-file "$BODY" "${PRERELEASE[@]}"
+  --notes-file "$BODY" ${PRERELEASE[@]+"${PRERELEASE[@]}"}  # empty-array-safe on bash 3.2
 rm -f "$BODY"
 
 step "Updating appcast.xml"
