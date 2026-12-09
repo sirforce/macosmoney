@@ -148,6 +148,74 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(list.first?.date, base.addingTimeInterval(6 * 3600), "newest first")
     }
 
+    func testBackupFilenameIncludesHostNameAndParsesLegacy() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let folder = dir.appendingPathComponent("Backups")
+        try withStore(store) { $0.insert(Account(name: "A")) }
+        let t1 = Date(timeIntervalSince1970: 1_800_000_000)
+        let t2 = t1.addingTimeInterval(3600)
+
+        let labeled = try Backup.make(.manual, store: store, folder: folder, now: t1,
+                                      encryption: .none, hostName: "Brent's MacBook [Pro]/1")
+        let legacy = try Backup.make(.automatic, store: store, folder: folder, now: t2,
+                                     encryption: .none, hostName: nil)
+
+        XCTAssertTrue(labeled.lastPathComponent.contains("[Brent's MacBook Pro 1]"))
+        XCTAssertFalse(legacy.lastPathComponent.contains("["))
+
+        let items = Backup.list(in: folder)
+        XCTAssertEqual(items.count, 2)
+        let parsedLegacy = try XCTUnwrap(items.first { $0.url.lastPathComponent == legacy.lastPathComponent })
+        XCTAssertNil(parsedLegacy.hostName)
+        XCTAssertEqual(parsedLegacy.reason, .automatic)
+        XCTAssertEqual(parsedLegacy.date, t2)
+
+        let parsedLabeled = try XCTUnwrap(items.first { $0.url.lastPathComponent == labeled.lastPathComponent })
+        XCTAssertEqual(parsedLabeled.hostName, "Brent's MacBook Pro 1")
+        XCTAssertEqual(parsedLabeled.reason, .manual)
+        XCTAssertEqual(parsedLabeled.date, t1)
+    }
+
+    func testPruneIsScopedPerMac() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let folder = dir.appendingPathComponent("Backups")
+        try withStore(store) { $0.insert(Account(name: "A")) }
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+        for i in 1...3 {
+            try Backup.make(.automatic, store: store, folder: folder, keep: 2,
+                            now: base.addingTimeInterval(Double(i) * 60),
+                            encryption: .none, hostName: "Mac Studio")
+        }
+        for i in 1...5 {
+            try Backup.make(.automatic, store: store, folder: folder, keep: 2,
+                            now: base.addingTimeInterval(Double(10 + i) * 60),
+                            encryption: .none, hostName: "MacBook Pro")
+        }
+
+        let list = Backup.list(in: folder)
+        let studio = list.filter { $0.hostName == "Mac Studio" }
+        let laptop = list.filter { $0.hostName == "MacBook Pro" }
+        XCTAssertEqual(studio.count, 2, "Mac Studio pruned to its own keep count")
+        XCTAssertEqual(laptop.count, 2, "MacBook Pro pruned to its own keep count without touching Mac Studio")
+    }
+
+    func testAutomaticBackupSkippedWhenRestoreIsPending() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let folder = dir.appendingPathComponent("Backups")
+        try withStore(store) { $0.insert(Account(name: "A")) }
+        let defaults = UserDefaults(suiteName: "MacMoneyAutoSkipTests-\(UUID().uuidString)")!
+        defaults.set(true, forKey: Backup.Key.auto)
+
+        let manual = try Backup.make(.manual, store: store, folder: folder, encryption: .none)
+        // Simulate a pending restore recorded in defaults before relaunch terminate fires.
+        defaults.set(manual.path, forKey: Backup.Key.pendingRestore)
+
+        Backup.makeAutomaticIfDue(store: store, folder: folder, defaults: defaults, encryption: .none)
+        let autos = Backup.list(in: folder).filter { $0.reason == .automatic }
+        XCTAssertTrue(autos.isEmpty, "must not write a redundant Automatic backup while a restore is pending")
+    }
+
     func testRestoreRejectsNonBackupFiles() throws {
         let junk = dir.appendingPathComponent("junk.macmoneybackup")
         try Data("not a database".utf8).write(to: junk)

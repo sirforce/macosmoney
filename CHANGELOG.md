@@ -2,6 +2,20 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.13.1] - 2026-12-09
+
+### Fixed
+- **Multi-Mac Backup Identification & Per-Mac Pruning (`Backup.swift`, `BackupViews.swift`):**
+  - Embedded the sanitized Mac name into new backup filenames (e.g. `MacMoney 2026-12-09 003500 [MacBook Pro] (Automatic).macmoneybackup`) while remaining 100% backward-compatible with older unlabelled backups.
+  - Added a **Mac** column to **File ▸ Backups…** (highlighting backups from other Macs vs. `This Mac`) and source Mac / size details in **Restore Backup** so backups in a shared iCloud Drive folder cannot be confused across computers.
+  - Scoped automatic backup pruning (`keep N`) per Mac so quitting or updating on a second Mac never prunes away your primary Mac's automatic backups.
+- **No Redundant Automatic Backup During Restore (`Backup.swift`):**
+  - Skipped `Backup.makeAutomaticIfDue()` on quit when a restore is already staged, preventing an extra `(Automatic)` backup from being written one second before `(Before restore)`.
+- **Flush Unsaved Edits on Quit (`MacMoneyApp.swift`):**
+  - Explicitly saves `ModelContext` in `applicationWillTerminate` before taking the quit-time automatic backup so any pending edits in memory are guaranteed to be on disk first.
+- **Release Packaging (`tools/release/release.sh`):**
+  - Switched DMG creation to a `-nobrowse` writable APFS image with `-force` detach fallback before UDZO conversion to avoid macOS `Resource busy` unmount errors when CoreSimulator or Spotlight touches new mounts.
+
 ## [0.13.0] - 2026-12-08
 
 ### Added

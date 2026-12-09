@@ -2,6 +2,12 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.13.1
+
+- **Multi-Mac Backups in Shared Folders:** New backups now include the Mac's name in the filename and show a **Mac** column in **File ▸ Backups…** (and in the **Restore Backup** sheet) so you can immediately tell which Mac created each backup when sharing an iCloud Drive folder. Older backups remain fully compatible.
+- **Per-Mac Automatic Backup Retention:** Keeping the last *N* automatic backups now applies separately per Mac, so opening or updating MacMoney on a second Mac can no longer prune away your primary Mac's automatic backups.
+- **Cleaner Restores & Quit Saves:** Restoring a backup no longer creates a duplicate `(Automatic)` backup right before `(Before restore)`, and MacMoney now explicitly flushes any pending edits to disk before taking the automatic backup on quit.
+
 ## 0.13.0
 
 - **Tags & Tag Management:** Create colored tags with optional notes and attach multiple tags to both purchase items and register transactions. Manage, sort, rename, recolor, merge, and delete tags from the new **Tags** sidebar page (with deduplicated totals across linked purchases and charges), or create and toggle tags on the fly from detail panels, right-click menus, the **`T`** shortcut, and multi-tag filters (Match Any / Match All / Untagged).

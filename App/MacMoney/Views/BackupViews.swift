@@ -42,16 +42,20 @@ struct BackupsView: View {
                 TableColumn("Date") { b in
                     Text(b.date.formatted(date: .abbreviated, time: .shortened)).monospacedDigit()
                 }
-                .width(min: 160, ideal: 190)
+                .width(min: 150, ideal: 175)
+                TableColumn("Mac") { b in
+                    macCell(for: b)
+                }
+                .width(min: 140, ideal: 195)
                 TableColumn("Type") { b in
                     Text(b.reason.rawValue).foregroundStyle(b.reason == .manual ? .primary : .secondary)
                 }
-                .width(min: 100, ideal: 120)
+                .width(min: 95, ideal: 110)
                 TableColumn("Size") { b in
                     Text(ByteCountFormatter.string(fromByteCount: Int64(b.size), countStyle: .file))
                         .monospacedDigit().foregroundStyle(.secondary)
                 }
-                .width(70)
+                .width(75)
             }
             .contextMenu(forSelectionType: Backup.Info.ID.self) { ids in
                 if let url = ids.first {
@@ -85,7 +89,7 @@ struct BackupsView: View {
             }
         }
         .padding(20)
-        .frame(width: 720, height: 520)
+        .frame(width: 780, height: 520)
         .onAppear(perform: reload)
         .sheet(item: $restoring) { RestoreSheet(url: $0.url) }
         .confirmationDialog("Delete backup?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -96,6 +100,27 @@ struct BackupsView: View {
             }
         } message: { b in
             Text(b.url.lastPathComponent)
+        }
+    }
+
+    @ViewBuilder
+    private func macCell(for b: Backup.Info) -> some View {
+        if let host = b.hostName {
+            HStack(spacing: 4) {
+                Text(host)
+                    .lineLimit(1)
+                    .foregroundStyle(b.isThisMac ? Color.primary : Color.blue)
+                if b.isThisMac {
+                    Text("This Mac")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(.quaternary, in: Capsule())
+                }
+            }
+        } else {
+            Text("—").foregroundStyle(.tertiary)
         }
     }
 
@@ -165,11 +190,32 @@ struct RestoreSheet: View {
     @State private var working = false
 
     private var encrypted: Bool { BackupCrypto.isEncrypted(url) }
+    private var sourceHostName: String? {
+        Backup.parseHostName(url.deletingPathExtension().lastPathComponent)
+    }
+    private var fileSize: Int? {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Restore Backup", systemImage: encrypted ? "lock.fill" : "clock.arrow.circlepath").font(.title2.bold())
             Text(url.lastPathComponent).font(.callout.monospaced()).textSelection(.enabled)
+            if sourceHostName != nil || fileSize != nil {
+                HStack(spacing: 12) {
+                    if let host = sourceHostName {
+                        let same = host == Backup.currentHostName
+                        Label(same ? "\(host) (this Mac)" : host, systemImage: "desktopcomputer")
+                            .foregroundStyle(same ? Color.secondary : Color.blue)
+                    }
+                    if let fileSize {
+                        Text(ByteCountFormatter.string(fromByteCount: Int64(fileSize), countStyle: .file))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+                .font(.caption)
+            }
             Text("MacMoney will quit, replace all current data with this backup, and reopen. Your current data is saved first as a “Before restore” backup, so this can be undone.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if needsPassword {

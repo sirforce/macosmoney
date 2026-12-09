@@ -95,9 +95,17 @@ fi
 if [ $DMG_STEP = 1 ]; then
 step "Building disk image"
 STAGE=$(mktemp -d)
-ditto "$APP" "$STAGE/MacMoney.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "MacMoney $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" -quiet
+APP_MB=$(du -sm "$APP" | awk '{print $1 + 40}')
+RW_DMG="$STAGE/rw.dmg"
+MNT="$STAGE/mnt"
+mkdir -p "$MNT"
+hdiutil create -size "${APP_MB}m" -fs APFS -volname "MacMoney $VERSION" -ov "$RW_DMG" -quiet
+DEV=$(hdiutil attach -nobrowse -mountpoint "$MNT" "$RW_DMG" | awk '/^\/dev\/disk[0-9]+[ \t]/ {print $1; exit}')
+[ -n "$DEV" ] || fail "Couldn't attach temporary disk image"
+ditto "$APP" "$MNT/MacMoney.app"
+ln -s /Applications "$MNT/Applications"
+hdiutil detach "$DEV" -quiet || hdiutil detach "$DEV" -force -quiet
+hdiutil convert "$RW_DMG" -format UDZO -ov -o "$DMG" -quiet
 rm -rf "$STAGE"
 # A mounted copy (opened in Finder, say) makes notarytool stall at "initiating connection".
 hdiutil info | awk -v img="$DMG" '$1=="image-path" && $3==img {f=1; next} f && /^\/dev\/disk[0-9]+[ \t]/ {print $1; exit} /^====/ {f=0}' |

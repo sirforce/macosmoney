@@ -1,6 +1,6 @@
 # MacMoney
 
-**Version 0.13.0** (pre-release)
+**Version 0.13.1** (pre-release)
 
 A native macOS replacement for **Microsoft Money Plus Sunset Edition**. It imports your `.mny` file with its whole history and keeps the way Money works: registers, flags, bills & deposits, payee reports and forecasting. It also adds things Money never had, including custom tags across registers and purchases, multi-business Schedule C tracking, automated payee rules, and a Tax Prep workspace with accountant export packages.
 
@@ -38,7 +38,7 @@ MacMoney includes automatic updates via Sparkle (`MacMoney ▸ Check for Updates
 | **Bills & Deposits** | Recurring items (weekly, twice a month, monthly, yearly and more) that keep their day of the month. Sort, edit the next due date and frequency, enter or skip occurrences, or pre-load everything due into the right register. Optionally flag entries as "auto-pay scheduled". |
 | **Forecast** | Today's balance, plus entries you've already entered ahead of time, plus bills and deposits not yet entered, without double counting. Choose 3–36 months or a custom date range. **What-if scenarios** (one-time or recurring amounts, changed or stopped bills) are drawn over the baseline with the difference shown. Hover the chart to see what moves the balance each day; click to highlight those transactions; double-click to open one. |
 | **Business, Schedule C & Tax Prep** | Manage multiple active (and archived) businesses side by side. Link whole accounts, tag individual register transactions, or roll up itemized business purchases (using linked charge dates without double-counting). Supports business-use %, 50% meals, vehicles (standard mileage or actual expenses with a trip log), and an asset/depreciation schedule (line 13). Includes a dedicated **Tax Prep** hub with a Review Progress dashboard, **Schedule C Pre-Flight Audit**, Category & Schedule C Line Matrix, NY/State tax starter tags, and one-click **Accountant Export Packages** (multi-CSV folder + printable US-Letter PDF). |
-| **Backup & restore** | Verified point-in-time backups: manual, automatic when the app quits (each time, daily, weekly or monthly), keep the last *N*, optionally **AES-256 encrypted** and optionally in iCloud Drive. Backups include tags, payee rules and multi-business data, and backups from older versions migrate cleanly on restore. A safety backup is taken before every import and every restore. **Check Data File** looks for database damage and bookkeeping inconsistencies. |
+| **Backup & restore** | Verified point-in-time backups: manual, automatic when the app quits (each time, daily, weekly or monthly), keep the last *N* per Mac, optionally **AES-256 encrypted** and optionally in iCloud Drive. Backups label which Mac created them, include tags, payee rules and multi-business data, and backups from older versions migrate cleanly on restore. A safety backup is taken before every import and every restore. **Check Data File** looks for database damage and bookkeeping inconsistencies. |
 
 See the **[User Guide](docs/user-guide.md)** for a full walkthrough.
 

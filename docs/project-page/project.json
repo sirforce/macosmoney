@@ -10,8 +10,8 @@
     "Everything stays on the Mac. The app makes no network connections, the data is a standard SQLite file, and backups are verified and can be encrypted."
   ],
   "status": "Pre-release",
-  "version": "0.13.0",
-  "updated": "2026-12-08",
+  "version": "0.13.1",
+  "updated": "2026-12-09",
   "started": "2026-10",
   "platform": "macOS 26 (Tahoe) or later",
   "license": "MIT",
@@ -43,7 +43,7 @@
     },
     {
       "label": "Unit tests",
-      "value": "77"
+      "value": "80"
     },
     {
       "label": "Data models",

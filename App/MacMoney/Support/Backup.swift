@@ -43,7 +43,12 @@ enum Backup {
         let reason: Reason
         let size: Int
         let encrypted: Bool
+        let hostName: String?
         var id: URL { url }
+        var isThisMac: Bool {
+            guard let hostName else { return false }
+            return hostName == Backup.currentHostName
+        }
     }
 
     /// Where a backup's password comes from.
@@ -125,19 +130,41 @@ enum Backup {
         }
     }
 
+    /// Sanitized display name of this Mac, embedded in backup filenames so shared folders (like
+    /// iCloud Drive) distinguish backups from different computers.
+    static var currentHostName: String {
+        let raw = Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        return sanitizeHostName(raw) ?? "Mac"
+    }
+
+    static func sanitizeHostName(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let forbidden = CharacterSet(charactersIn: "/:[]()\\\n\r\t\0")
+        let cleaned = raw
+            .components(separatedBy: forbidden)
+            .joined(separator: " ")
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+        guard !cleaned.isEmpty else { return nil }
+        return String(cleaned.prefix(40))
+    }
+
     // MARK: Making backups
 
-    /// Writes a verified snapshot of `store` into `folder` and prunes old automatic copies.
+    /// Writes a verified snapshot of `store` into `folder` and prunes old automatic copies for this Mac.
     @discardableResult
     static func make(_ reason: Reason, store: URL = storeURL, folder: URL = folder,
-                     keep: Int = keepCount, now: Date = Date(), encryption: Encryption = .settings) throws -> URL {
+                     keep: Int = keepCount, now: Date = Date(), encryption: Encryption = .settings,
+                     hostName: String? = currentHostName) throws -> URL {
         let password = try password(for: encryption)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let stamp = stampFormatter.string(from: now)
-        var dest = folder.appendingPathComponent("MacMoney \(stamp) (\(reason.rawValue)).\(fileExtension)")
+        let host = sanitizeHostName(hostName)
+        let hostPart = host.map { " [\($0)]" } ?? ""
+        var dest = folder.appendingPathComponent("MacMoney \(stamp)\(hostPart) (\(reason.rawValue)).\(fileExtension)")
         var n = 2
         while FileManager.default.fileExists(atPath: dest.path) {
-            dest = folder.appendingPathComponent("MacMoney \(stamp) (\(reason.rawValue)) \(n).\(fileExtension)")
+            dest = folder.appendingPathComponent("MacMoney \(stamp)\(hostPart) (\(reason.rawValue)) \(n).\(fileExtension)")
             n += 1
         }
         if let password {
@@ -152,7 +179,7 @@ enum Backup {
             }
             try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: dest.path)
         }
-        prune(folder: folder, keep: keep)
+        prune(folder: folder, keep: keep, hostName: host)
         return dest
     }
 
@@ -202,18 +229,21 @@ enum Backup {
     }
 
     /// The quit-time hook: backs up if automatic backups are on and one is due.
-    static func makeAutomaticIfDue(now: Date = Date()) {
-        let d = UserDefaults.standard
+    /// Skipped when a restore is already staged so we don't write a redundant `(Automatic)` copy
+    /// right before `applyPendingRestore()` writes `(Before restore)`.
+    static func makeAutomaticIfDue(now: Date = Date(), store: URL = storeURL, folder: URL = folder,
+                                   defaults: UserDefaults = .standard, encryption: Encryption = .settings) {
         guard !DemoMode.isOn else { return }
-        guard d.bool(forKey: Key.auto), FileManager.default.fileExists(atPath: storeURL.path) else { return }
-        if let last = d.object(forKey: Key.last) as? Date, now.timeIntervalSince(last) < frequency.interval { return }
+        guard defaults.string(forKey: Key.pendingRestore) == nil else { return }
+        guard defaults.bool(forKey: Key.auto), FileManager.default.fileExists(atPath: store.path) else { return }
+        if let last = defaults.object(forKey: Key.last) as? Date, now.timeIntervalSince(last) < frequency.interval { return }
         do {
-            try make(.automatic, now: now)
-            d.set(now, forKey: Key.last)
-            d.removeObject(forKey: Key.lastError)
+            try make(.automatic, store: store, folder: folder, now: now, encryption: encryption)
+            defaults.set(now, forKey: Key.last)
+            defaults.removeObject(forKey: Key.lastError)
         } catch {
-            d.set("Automatic backup on \(now.formatted(date: .abbreviated, time: .shortened)) failed: \(error.localizedDescription)",
-                  forKey: Key.lastError)
+            defaults.set("Automatic backup on \(now.formatted(date: .abbreviated, time: .shortened)) failed: \(error.localizedDescription)",
+                         forKey: Key.lastError)
         }
     }
 
@@ -226,13 +256,20 @@ enum Backup {
             let name = url.deletingPathExtension().lastPathComponent
             let reason = Reason.allCases.first { name.contains("(\($0.rawValue))") } ?? .manual
             let date = parseStamp(name) ?? v?.creationDate ?? .distantPast
-            return Info(url: url, date: date, reason: reason, size: v?.fileSize ?? 0, encrypted: BackupCrypto.isEncrypted(url))
+            let host = parseHostName(name)
+            return Info(url: url, date: date, reason: reason, size: v?.fileSize ?? 0,
+                        encrypted: BackupCrypto.isEncrypted(url), hostName: host)
         }
         .sorted { $0.date > $1.date }
     }
 
-    static func prune(folder: URL, keep: Int) {
-        let old = list(in: folder).filter { $0.reason.isPruned }.dropFirst(max(1, keep))
+    /// Prunes old automatic/pre-import/pre-restore backups scoped to `hostName`, so a second Mac
+    /// sharing the same iCloud Drive folder never deletes the primary Mac's automatic backups.
+    static func prune(folder: URL, keep: Int, hostName: String? = currentHostName) {
+        let targetHost = sanitizeHostName(hostName)
+        let old = list(in: folder)
+            .filter { $0.reason.isPruned && $0.hostName == targetHost }
+            .dropFirst(max(1, keep))
         for b in old { try? FileManager.default.removeItem(at: b.url) }
     }
 
@@ -400,9 +437,17 @@ enum Backup {
     }()
 
     private static func parseStamp(_ name: String) -> Date? {
-        // "MacMoney 2026-10-29 213900 (Automatic)"
+        // "MacMoney 2026-10-29 213900 (Automatic)" or "MacMoney 2026-10-29 213900 [MacBook Pro] (Automatic)"
         let parts = name.split(separator: " ")
         guard parts.count >= 3 else { return nil }
         return stampFormatter.date(from: "\(parts[1]) \(parts[2])")
+    }
+
+    static func parseHostName(_ name: String) -> String? {
+        // Extracts "[MacBook Pro]" from "MacMoney 2026-10-29 213900 [MacBook Pro] (Automatic)"
+        guard let open = name.firstIndex(of: "["),
+              let close = name[name.index(after: open)...].firstIndex(of: "]") else { return nil }
+        let extracted = name[name.index(after: open)..<close].trimmingCharacters(in: .whitespaces)
+        return extracted.isEmpty ? nil : extracted
     }
 }

@@ -20,6 +20,8 @@ struct MacMoneyApp: App {
             Backup.applyPendingRestore()   // must happen before the store is opened
         }
         container = Self.makeContainer()
+        let ctx = container.mainContext
+        appDelegate.saveBeforeBackup = { try? ctx.save() }
         if DemoMode.isOn && !DemoMode.startsEmpty { DemoData.seedIfEmpty(container.mainContext) }
     }
 
@@ -110,9 +112,12 @@ extension Notification.Name {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Money-style "back up on exit". SwiftData saves are already on disk, so a snapshot here is complete.
+    var saveBeforeBackup: (() -> Void)?
+
+    /// Money-style "back up on exit". Flushes any unsaved SwiftData edits before snapshotting.
     func applicationWillTerminate(_ notification: Notification) {
         guard !TestHost.isOn else { return }
+        saveBeforeBackup?()
         Backup.makeAutomaticIfDue()
     }
 }
