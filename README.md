@@ -1,8 +1,8 @@
 # MacMoney
 
-**Version 0.11** (pre-release)
+**Version 0.13.0** (pre-release)
 
-A native macOS replacement for **Microsoft Money Plus Sunset Edition**. It imports your `.mny` file with its whole history and keeps the way Money works: registers, flags, bills & deposits, payee reports and forecasting. It also adds things Money never had, such as Schedule C tracking for one or more sole-proprietor businesses.
+A native macOS replacement for **Microsoft Money Plus Sunset Edition**. It imports your `.mny` file with its whole history and keeps the way Money works: registers, flags, bills & deposits, payee reports and forecasting. It also adds things Money never had, including custom tags across registers and purchases, multi-business Schedule C tracking, automated payee rules, and a Tax Prep workspace with accountant export packages.
 
 Money was discontinued years ago and only runs on Windows. MacMoney lets you move to the Mac without losing twenty years of transactions. Because re-importing is safe, you can keep running both side by side until you're ready to switch.
 
@@ -17,21 +17,28 @@ Money was discontinued years ago and only runs on Windows. MacMoney lets you mov
 
 Every picture shows invented sample data. [More screenshots](docs/project-page/README.md#screenshots)
 
+## Download
+
+Download the latest signed and Apple-notarized DMG from **[GitHub Releases](https://github.com/sirforce/macosmoney/releases/latest)**, open it, and drag **MacMoney** to Applications.
+
+MacMoney includes automatic updates via Sparkle (`MacMoney ▸ Check for Updates…`), so future releases install in place while keeping your data and backups untouched.
+
 ## Features
 
 | Area | What you get |
 |---|---|
 | **Import from Money** | Reads `.mny` files from Money 2005 through Sunset Edition (read-only). Brings in accounts, categories, payees, transactions, splits, transfers, flags and recurring bills. Re-import as often as you like: Money's records update in place and anything you added in MacMoney is kept. |
-| **Bank & card downloads** | Import CSV, Excel and OFX/QFX downloads from Bank of America, Chase, American Express, Discover and most other banks. Drop a file or a whole folder. Re-import as often as you like: nothing is added twice, your edits are kept, deleted rows stay deleted, and payments already in the account are matched instead of duplicated. Every import can be undone. |
-| **Registers** | One register per account with running balance, cleared/reconciled status (click to toggle), flags with a note and action date, voids, transfers and split display. **Balance Account** reconciles against a statement and beeps when the difference reaches zero. View filters include Unreconciled, Flagged, Uncleared, date ranges and Upcoming. Search covers memo, payee, number and amount, in one account or all of them. Right-click a payee to see all of their transactions, then go back. Fast with 10,000+ rows. |
-| **Purchases** | What you buy, item by item, from any store. Enter a purchase by hand, or itemize a card charge right from the register, or import your whole Amazon order history (linked automatically to the card charges that paid for it). Press B or P to mark items business or personal, with a Schedule C line and purpose. Add notes, a web link and any number of receipt files (kept where they are on your Mac). Open Amazon orders and products in your browser. Hide what you don't need to see. Re-importing never loses your work. |
+| **Bank & card downloads** | Import CSV, Excel and OFX/QFX downloads from Bank of America, Chase, American Express, Discover and most other banks. Drop a file or a whole folder. Saved **Payee Rules** automatically assign business/personal status, category, Schedule C line and tags on import. Re-import as often as you like: nothing is added twice, your edits are kept, deleted rows stay deleted, and payments already in the account are matched instead of duplicated. Every import can be undone. |
+| **Registers** | One register per account with running balance, cleared/reconciled status (click to toggle), flags with a note and action date, voids, transfers, split display and inline tag pills. Full multi-selection with a floating **bulk action bar** (Business/Personal/Clear, Category, Tags, Cleared, Flag) with single-step `⌘Z` undo and `B` / `P` / `T` review shortcuts. Filter by status (Unreconciled, Flagged, Uncleared), Business & Review (`Needs Review`, `All Business`, specific business, `Personal`), Tax Year or custom date range, and Tags (Match Any / Match All / Untagged), plus filtered CSV export. **Balance Account** reconciles against a statement and beeps when the difference reaches zero. Fast with 10,000+ rows. |
+| **Tags & Tag Management** | Global, color-coded custom tags shared across register transactions and purchase items. Add or create tags inline while editing, via the Tag Editor popover (`T`), right-click context menus, or bulk selection. The **Tags** sidebar hub includes a sortable **All Tags** manager (create, rename, recolor, merge, delete, usage counts) and a **By Tag** explorer with Business, Tax Year, and Match Any / All / Untagged filters. |
+| **Purchases** | What you buy, item by item, from any store. Enter a purchase by hand, itemize a card charge right from the register, or import your Amazon order history (linked automatically to the card charges that paid for it). Press `B` or `P` to mark items business or personal, pick any active business directly on the item, assign a Schedule C line, tags and purpose, and attach notes, URLs and receipt files. Business purchase items roll straight into each business's Schedule C and P&L using the linked charge date without double-counting the card charge. |
 | **Accounts** | Bank, credit card, investment and loan accounts. Create, edit, close (read-only) or delete them, and drag them into the order you want. **Set Balance** brings an account in line with the bank. Closed Money accounts import as read-only history. |
-| **Find** | Search every transaction in every account, with a "memo only" option and period filter. Double-click a result to jump to it in its register. |
-| **Payees & Deposit Sources** | Every payee, or only the people and companies who pay you, with use counts, this year's and all-time totals. Select one or many for a trend chart, totals by year and category, every transaction, and CSV export. Back and forward buttons move between what you've looked at. **Saved presets** recall a selection and its filters with one click. |
+| **Find** | Search every transaction in every account, with a "memo only" option, period filter, and multi-select bulk editing (Business/Personal, Category, Tags). Double-click a result to jump to it in its register. |
+| **Payees & Deposit Sources** | Every payee, or only the people and companies who pay you, with use counts, this year's and all-time totals. Select one or many for a trend chart, totals by year and category, every transaction with bulk actions, and CSV export. Save any payee's defaults as a **Payee Rule** to auto-tag future imports or retroactively apply to existing unreviewed rows. Back/forward history and **saved presets** recall selections and filters in one click. |
 | **Bills & Deposits** | Recurring items (weekly, twice a month, monthly, yearly and more) that keep their day of the month. Sort, edit the next due date and frequency, enter or skip occurrences, or pre-load everything due into the right register. Optionally flag entries as "auto-pay scheduled". |
 | **Forecast** | Today's balance, plus entries you've already entered ahead of time, plus bills and deposits not yet entered, without double counting. Choose 3–36 months or a custom date range. **What-if scenarios** (one-time or recurring amounts, changed or stopped bills) are drawn over the baseline with the difference shown. Hover the chart to see what moves the balance each day; click to highlight those transactions; double-click to open one. |
-| **Business / Schedule C** | One or more businesses. Link whole accounts, or tag individual transactions in a personal account where business and personal are mixed. Map categories to Schedule C lines. Supports business-use %, 50% meals and vehicles (standard mileage or actual expenses with a trip log). An asset list holds equipment and each year's depreciation from your accountant's schedule (line 13). Produces a Schedule C and a profit & loss report per business or for all of them, with CSV for your accountant. |
-| **Backup & restore** | Verified point-in-time backups: manual, automatic when the app quits (each time, daily, weekly or monthly), keep the last *N*, optionally **AES-256 encrypted** and optionally in iCloud Drive. Backups from older versions restore into newer ones. A safety backup is taken before every import and every restore. **Check Data File** looks for database damage and bookkeeping inconsistencies. |
+| **Business, Schedule C & Tax Prep** | Manage multiple active (and archived) businesses side by side. Link whole accounts, tag individual register transactions, or roll up itemized business purchases (using linked charge dates without double-counting). Supports business-use %, 50% meals, vehicles (standard mileage or actual expenses with a trip log), and an asset/depreciation schedule (line 13). Includes a dedicated **Tax Prep** hub with a Review Progress dashboard, **Schedule C Pre-Flight Audit**, Category & Schedule C Line Matrix, NY/State tax starter tags, and one-click **Accountant Export Packages** (multi-CSV folder + printable US-Letter PDF). |
+| **Backup & restore** | Verified point-in-time backups: manual, automatic when the app quits (each time, daily, weekly or monthly), keep the last *N*, optionally **AES-256 encrypted** and optionally in iCloud Drive. Backups include tags, payee rules and multi-business data, and backups from older versions migrate cleanly on restore. A safety backup is taken before every import and every restore. **Check Data File** looks for database damage and bookkeeping inconsistencies. |
 
 See the **[User Guide](docs/user-guide.md)** for a full walkthrough.
 
@@ -84,35 +91,39 @@ The original file is copied before it's read and is never modified. Details: **[
 | Backup password | Your login keychain (item "MacMoney backup password") |
 | Settings | `defaults read io.github.macmoney.MacMoney` |
 
-Nothing is sent anywhere. The app makes no network connections. The only download happens at build time, when the converter's open-source libraries are fetched.
+Your financial data never leaves your Mac. The only network request MacMoney makes is checking GitHub for optional app updates via Sparkle (`appcast.xml`). At build time, the Money converter fetches its open-source Java libraries from Maven Central with SHA-256 verification.
 
 ## Documentation
 
 - [User Guide](docs/user-guide.md): every screen and feature
+- [Changelog](CHANGELOG.md): structured version history
+- [Release Notes](docs/release-notes.md): user-facing notes for each release
 - [Importing from Money](docs/importing-from-money.md): the converter, re-import rules and troubleshooting
 - [Backup & Restore](docs/backup-and-restore.md): automatic backups, restoring, data file checks
-- [Schedule C & Businesses](docs/schedule-c.md): setting up businesses, tagging, vehicles, reports
+- [Schedule C & Businesses](docs/schedule-c.md): setting up businesses, tagging, vehicles, Tax Prep and reports
 - [Architecture](docs/architecture.md): code layout, data model, performance design
 - [Money File Format Notes](docs/money-file-format.md): what we learned about Money's internal schema
 - [Releasing](docs/releasing.md): signing, notarizing, the DMG, automatic updates and the app icon
-- [Release Notes](docs/release-notes.md): what changed in each version
 - [Sample Data, Screenshots and the Project Page](docs/demo-and-screenshots.md): demo mode, how the pictures are made, and what to update when a feature ships
 - [Project page details](docs/project-page/README.md): features, technical highlights and every screenshot in one place
+- [Portfolio Update Brief (0.13.0)](docs/project-page/update-brief-0.13.0.md): release summary for updating an external portfolio site
 - [Contributing](CONTRIBUTING.md)
 
 ## Project layout
 
 ```
 App/                      SwiftUI + SwiftData macOS app (XcodeGen project in project.yml)
-  MacMoney/Models/        Data model (accounts, entries, bills, businesses, presets…)
+  MacMoney/Models/        Data model (accounts, entries, bills, businesses, purchases, tags, payee rules, presets…)
   MacMoney/Import/        Runs the converter and merges its JSON into the store
+  MacMoney/BankImport/    Bank & card CSV/Excel/OFX/QFX importers and payee rule matching
+  MacMoney/Purchases/     Amazon & manual purchase import, charge linking and purchase editing
   MacMoney/Demo/          Sample data (--demo) and the screenshot tour
-  MacMoney/Support/       Ledger index, forecast, Schedule C, backups, date and money helpers
-  MacMoney/Views/         Screens; FastTable.swift is the NSTableView-backed list used everywhere
+  MacMoney/Support/       Ledger index, forecast, Schedule C, Tax Prep & accountant export, backups, date/money helpers
+  MacMoney/Views/         Screens (Registers, Tags, Purchases, Business/Tax Prep…); FastTable.swift powers large lists
   MacMoneyTests/          Unit tests (import tests use your own export and skip without one)
 tools/mny-export/         Read-only Java converter: .mny → JSON (Jackcess)
 tools/icon/               The app icon, drawn in code, and the script that renders every size
-tools/release/            Release script: sign, notarize, DMG, install
+tools/release/            Release scripts: sign, notarize, DMG, GitHub release and Sparkle appcast
 tools/demo/               Screenshot script and the check that keeps personal details out of pictures
 docs/                     Documentation
 ```
@@ -138,13 +149,12 @@ If Money itself stores a wrong reconciled balance for an account, list it so the
 
 Planned, roughly in order:
 
-1. **Purchases on Schedule C**: a business purchases report by Schedule C line (CSV/PDF) for your accountant. For a charge linked to a purchase, the business items decide the amount; unlinked purchases count on their own; a warning appears when something may be counted twice.
-2. **Purchase rules**: vendor and department defaults (for example "this vendor is always business, this line") so new imports arrive already tagged.
-3. **Card and bank follow-ups**: link card payments to the checking payments that paid them, payee cleanup rules, a business review queue for card transactions (B/P keys like Purchases), and a spending report that leaves out linked payments.
-4. **Smaller purchase items**: hide a whole order, notes and receipts in the New Purchase sheet, attachments on any register transaction.
-5. **Other retailers' order files** (lower priority; manual entry and Itemize Purchase cover them for now).
-6. **Saved reports** with PDF export (spending by category, income vs. expense, net worth).
-7. **Editable splits** and **iCloud sync** between Macs (the data model is already CloudKit-compatible).
+1. **Purchase rules**: vendor and department defaults (for example "this vendor is always business, this line") so new purchase imports arrive already tagged.
+2. **Card and bank follow-ups**: link card payments to the checking payments that paid them, and a spending report that leaves out linked payments.
+3. **Smaller purchase & register improvements**: hide a whole order, notes and receipts in the New Purchase sheet, attachments on any register transaction.
+4. **Other retailers' order files** (lower priority; manual entry and Itemize Purchase cover them for now).
+5. **Saved reports** with PDF export (spending by category, income vs. expense, net worth).
+6. **Editable splits** and **iCloud sync** between Macs (the data model is already CloudKit-compatible).
 
 ## Privacy note for contributors
 
