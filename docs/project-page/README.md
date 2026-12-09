@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.13.0 |
+| **Status** | Pre-release, version 0.13.1 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -25,14 +25,14 @@ Microsoft Money was discontinued years ago and only runs on Windows. MacMoney re
 
 From there it is a full personal-finance app. Bank and card downloads go in without ever adding a transaction twice. Registers reconcile against statements. A forecast projects balances from bills and deposits, and what-if scenarios show what a decision would do before it is made. One or more sole-proprietor businesses can be tracked through their own accounts or tagged inside personal ones, producing a draft Schedule C.
 
-Everything stays on the Mac. The app makes no network connections, the data is a standard SQLite file, and backups are verified and can be encrypted.
+Everything stays on the Mac. Financial data never leaves your computer (the only optional network check is Sparkle reading `appcast.xml` for app updates), the data is a standard SQLite file, and backups are verified, Mac-labeled, and can be encrypted.
 
 ## In numbers
 
 | | |
 |---|---|
-| Swift in the app | about 18,700 lines |
-| Unit tests | 77 |
+| Swift in the app | about 18,800 lines |
+| Unit tests | 80 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
@@ -130,11 +130,12 @@ Bookkeeping and accountant handoff for one or more sole-proprietor businesses.
 
 ### Backup, restore and data checks
 
-Built so the data file can be trusted.
+Built so the data file can be trusted — even when sharing a backup folder across multiple Macs.
 
-- Verified point-in-time backups, manual or automatic on quit
-- Optional AES-256 encryption and iCloud Drive folder
-- A safety backup before every import and every restore
+- Verified point-in-time backups, manual or automatic on quit (flushing pending edits before snapshotting)
+- Optional AES-256 encryption and shared iCloud Drive folder with per-Mac labeling (`[Mac Name]` in filenames and a **Mac** column in Backups)
+- Per-Mac automatic retention pruning so quitting or updating on a second Mac never prunes the primary Mac's backups
+- A safety backup before every import and every restore (without writing a duplicate automatic copy during restore relaunches)
 - Check Data File looks for database damage and bookkeeping inconsistencies
 - Backups made by older versions restore into newer ones, checked by a test
 
@@ -150,9 +151,9 @@ Built so the data file can be trusted.
 
 **Fast with decades of history.** Views never walk the SwiftData relationship graph. A ledger index keeps plain value rows, built once at launch (about 0.6 s for 8,000 entries) and patched from save notifications (about 40 ms). Large lists use a custom NSTableView wrapper with fixed row heights instead of SwiftUI's Table, which froze for seconds on 7,500 rows; it shows them in about 5 ms.
 
-**Backups you can rely on.** Backups use SQLite's online backup API, so they are consistent while the app is running, and each one is integrity-checked after it is written. Encrypted backups use PBKDF2-HMAC-SHA256 and AES-256-GCM in authenticated 1 MB chunks. Restores are staged and applied before the store is opened, after a safety copy of the current data.
+**Backups you can rely on — across one Mac or several.** Backups use SQLite's online backup API (after explicitly flushing pending SwiftData edits), so they are consistent while the app is running, and each one is integrity-checked after it is written. Encrypted backups use PBKDF2-HMAC-SHA256 and AES-256-GCM in authenticated 1 MB chunks. When multiple Macs share an iCloud Drive backup folder, each backup embeds its Mac's name in the filename and UI and automatic retention (`keep N`) is pruned per Mac so a second computer can never overwrite or prune the primary Mac's history. Restores are staged and applied before the store is opened, skipping quit-time auto-backups in favor of a single `(Before restore)` safety copy.
 
-**Private by construction.** The app makes no network connections. Receipts are referenced by bookmark, not copied. The data is a standard SQLite file in Application Support that the owner can open with any tool.
+**Private by construction.** Financial data never leaves your Mac (only optional Sparkle update checks hit GitHub's `appcast.xml`). Receipts are referenced by bookmark, not copied. The data is a standard SQLite file in Application Support that the owner can open with any tool.
 
 **Ready for iCloud sync.** All 21 models follow CloudKit's rules from the start (defaults or optionals on every attribute, optional relationships, no unique constraints), with identity carried by a uuid. New tables and optional fields migrate automatically so older `.macmoneybackup` files restore cleanly into newer versions.
 

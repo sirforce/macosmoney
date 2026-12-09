@@ -1,7 +1,7 @@
-# MacMoney 0.13.0 — Portfolio Update Brief
+# MacMoney 0.13.0 / 0.13.1 — Portfolio Update Brief
 
-**Date:** December 8, 2026
-**Release:** `v0.13.0` (signed & notarized macOS release + Sparkle auto-update)
+**Date:** December 9, 2026
+**Release:** `v0.13.1` (includes all `v0.13.0` features + multi-Mac backup hardening; signed & notarized macOS release + Sparkle auto-update)
 **Repository:** https://github.com/sirforce/macosmoney
 **Structured Project Data:** [`docs/project-page/project.json`](project.json)
 
@@ -13,10 +13,10 @@
 
 ## Updated Project Metrics
 
-| Metric | Previous (`0.11`) | Current (`0.13.0`) |
+| Metric | Previous (`0.11`) | Current (`0.13.1`) |
 |---|---|---|
-| Swift in app | ~13,000 lines | ~18,700 lines |
-| Unit tests | 68 | 77 |
+| Swift in app | ~13,000 lines | ~18,800 lines |
+| Unit tests | 68 | 80 |
 | SwiftData models | 19 | 21 (`+Tag`, `+PayeeRule`) |
 | Distribution | Manual DMG | Developer ID signed, Apple notarized, Sparkle EdDSA auto-updates |
 
@@ -44,9 +44,11 @@
   - **Category & Line Matrix**: side-by-side summary across checking, credit cards, and itemized purchases.
   - **NY / State Tax Tracking & Accountant Export Package**: one-click NY/State starter tags and a folder exporter generating Schedule C, P&L, unified transaction & purchase detail (including tags and receipt filenames), vehicles, assets, separate state-tax items, and a native CoreGraphics-rendered **printable US-Letter PDF summary**.
 
-### 5. Zero-Friction Upgrades & Backward-Compatible Backups
+### 5. Zero-Friction Upgrades & Multi-Mac Safe Backups (`0.13.1`)
 - All new schema additions (`Tag`, `PayeeRule`, `Business.isArchived`, optional `tagUUIDs`) follow CloudKit-compatible lightweight migration rules and are covered by automated encrypted round-trip and genuine legacy-backup restore tests.
+- **Multi-Mac shared backup learning:** Real-world testing across two Macs sharing an iCloud Drive backup folder uncovered a subtle UX and retention trap—updating MacMoney on a second Mac wrote unlabelled automatic backups on top of the primary Mac's history and shared a single global `keep N` pruning pool. `0.13.1` embeds each Mac's sanitized name into backup filenames and the Backups/Restore UI (`This Mac` vs. other Macs), scopes automatic retention pruning per Mac, skips redundant quit-time automatic backups when a restore is staged, and explicitly flushes `ModelContext` before quit snapshots.
+- **Release packaging learning:** Hardened the DMG builder in `tools/release/release.sh` with a `-nobrowse` writable APFS image and `-force` detach fallback before UDZO conversion to eliminate macOS `Resource busy` unmount failures when CoreSimulator or Spotlight inspects newly mounted volumes.
 
 ## Suggested Changelog / Timeline Entry for Portfolio Site
 
-> **Dec 2026 — MacMoney 0.13.0:** Shipped cross-app colored tags and tag management, multi-business itemized purchase roll-ups into Schedule C & P&L, multiselect bulk classification and saved payee rules across checking and credit card registers, and a Tax Prep hub with a Schedule C pre-flight audit and printable PDF + multi-CSV Accountant Export Package.
+> **Dec 2026 — MacMoney 0.13.1:** Shipped cross-app colored tags and tag management, multi-business itemized purchase roll-ups into Schedule C & P&L, multiselect bulk classification and saved payee rules across checking and credit card registers, a Tax Prep hub with a Schedule C pre-flight audit and printable PDF + multi-CSV Accountant Export Package, and multi-Mac labeled/per-Mac-pruned backups for shared iCloud Drive folders.

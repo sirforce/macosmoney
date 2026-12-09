@@ -4,16 +4,16 @@ MacMoney keeps **point-in-time copies** of your data, so you can roll back to an
 
 ## What a backup is
 
-- A single, self-contained file: `MacMoney 2026-10-29 213900 (Automatic).macmoneybackup`.
-- It's a complete SQLite copy of your data file, made with SQLite's online backup API, so it's consistent even while the app is open.
+- A single, self-contained file: `MacMoney 2026-12-09 003500 [MacBook Pro] (Automatic).macmoneybackup`.
+- It's a complete SQLite copy of your data file, made with SQLite's online backup API (after flushing pending edits), so it's consistent even while the app is open.
 - **Every backup is checked** right after it's written, with SQLite's `PRAGMA integrity_check` plus a check that it really is a MacMoney file. A copy that fails is deleted and you're told.
-- The name records when and why it was made: *Manual*, *Automatic*, *Before import* or *Before restore*.
+- The name records when, which Mac, and why it was made: *Manual*, *Automatic*, *Before import* or *Before restore*. Backups from earlier versions without a Mac name remain fully readable.
 
 ### What's in it
 
 Everything that makes up your records:
 
-- accounts, transactions, categories, payees, tags, bills and presets;
+- accounts, transactions, categories, payees, payee rules, tags, bills and presets;
 - businesses (active and inactive), vehicles, mileage and assets;
 - what-if scenarios;
 - bank-import history;
@@ -61,7 +61,7 @@ How it works:
 |---|---|---|
 | Back up automatically when MacMoney quits | On | |
 | How often | Every time MacMoney quits | Or daily, weekly or monthly. The backup still happens at quit, but only once that much time has passed since the last automatic one. |
-| Keep the *N* most recent | 10 | Applies to automatic, before-import and before-restore backups together. **Manual backups are never deleted automatically.** |
+| Keep the *N* most recent | 10 | Applies per Mac to automatic, before-import and before-restore backups together, so a second Mac sharing iCloud Drive never prunes your primary Mac's backups. **Manual backups are never deleted automatically.** |
 | Location | `~/Library/Application Support/MacMoney/Backups` | **Choose…** any folder, **Use iCloud Drive** (`iCloud Drive/MacMoney Backups`) for an off-Mac copy, or **Use Default**. |
 
 A backup is also taken automatically:
