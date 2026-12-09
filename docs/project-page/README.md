@@ -171,6 +171,10 @@ Built so the data file can be trusted — even when sharing a backup folder acro
 
 ![Credit card register listing recent charges with categories and linked purchase items](../screenshots/register-credit-card.png)
 
+**Multiselect bulk actions and tags.** Select multiple rows across a checking or credit card register to bulk-assign Business/Personal, Schedule C lines, business-use %, categories, tags, or cleared status — with single-step ⌘Z undo.
+
+![Studio Visa register with four transactions selected, colored tag pills, Business and Schedule C Line columns, and the floating bulk action bar at the bottom](../screenshots/register-bulk-tags.png)
+
 **Loan register.** An auto loan paying down: each month's interest charge and the payment transferred from checking.
 
 ![Auto loan register showing monthly interest and payments](../screenshots/register-auto-loan.png)
@@ -195,9 +199,19 @@ Built so the data file can be trusted — even when sharing a backup folder acro
 
 ![Purchases list showing unreviewed Amazon items](../screenshots/purchases-review.png)
 
-**An itemized purchase.** A camera bought for the business, entered by hand from the card charge: each item has a Schedule C line, a business-use percentage and a purpose.
+**Itemized purchase with business assignment and tags.** A camera bought for the business, itemized from the card charge: pick any active business directly on the items, set a Schedule C line, business-use %, purpose, and attach multiple colored tags inline.
 
-![Purchases view with three items selected and their business details in the side panel](../screenshots/purchases-itemized.png)
+![Purchases view with three camera items selected showing the multi-business picker, Schedule C line, and inline colored tag pills in the side panel](../screenshots/purchases-itemized.png)
+
+### Tags
+
+**Tags overview and management.** Every custom tag in one sortable table: colored badges, notes, separate purchase and register transaction counts, deduplicated item counts, and net totals — with create, edit, merge, and delete.
+
+![Tags overview table listing seven color-coded tags with purchase counts, transaction counts, deduplicated item totals, and net amounts](../screenshots/tags-overview.png)
+
+**By Tag explorer with deduplicated totals.** Inspect every purchase item and register transaction carrying a tag, edit its color and notes inline, filter by period or business, and see linked charges deduplicated automatically from the total.
+
+![By Tag view for the Equipment tag showing 39 mixed purchase items and register transactions with purple Equipment and red State Sales Tax pills and deduplicated total](../screenshots/tags-by-tag.png)
 
 ### Find and reports
 
@@ -237,13 +251,17 @@ Built so the data file can be trusted — even when sharing a backup folder acro
 
 ### Business and Schedule C
 
-**Schedule C.** A draft Schedule C for a sole-proprietor business, line by line, with the vehicle worksheet underneath and a CSV export for the accountant.
+**Schedule C.** A draft Schedule C for a sole-proprietor business — rolling up linked accounts, tagged register entries, and itemized purchases without double counting — with tag filters, a live Audit Clear badge, and one-click Accountant Package export.
 
-![Schedule C report with income, expense lines and net profit](../screenshots/schedule-c.png)
+![Schedule C report with income, expense lines, net profit, vehicle mileage, Audit Clear badge, and Accountant Package button](../screenshots/schedule-c.png)
 
 **Profit & Loss.** Income and expenses by category for the year, with a month-by-month chart.
 
 ![Profit and loss report with category totals and a monthly bar chart](../screenshots/profit-and-loss.png)
+
+**Business Purchases tab.** Every itemized purchase assigned to a specific business in one place, with period and tag filters — rolling directly into that business's Schedule C using the linked charge date.
+
+![Business Purchases tab for Juniper Lane Studio listing 79 itemized business purchases with totals and quick B/P/T tagging footer](../screenshots/business-purchases.png)
 
 **Tag Transactions.** For business activity that runs through personal accounts: filter, select and tag transactions with a business, a tax line and a business-use percentage.
 
@@ -265,11 +283,23 @@ Built so the data file can be trusted — even when sharing a backup folder acro
 
 ![All Businesses summary table for two businesses](../screenshots/all-businesses.png)
 
+**Tax Prep — Review Progress.** Per-account checking and credit card review progress bars for the tax year, with one-click buttons to jump straight into each account's unreviewed rows and export an Accountant Package.
+
+![Tax Prep Review Progress tab showing completion bars for every account and blue Review Unreviewed jump buttons](../screenshots/tax-prep-progress.png)
+
+**Tax Prep — Schedule C Pre-Flight Audit.** Checks every business and mixed account for IRS accuracy gaps before filing: unreviewed entries, missing Schedule C lines, $2,500+ capitalization candidates, meals/travel missing business purpose, possible duplicates, and unlinked purchases.
+
+![Tax Prep Pre-Flight Audit tab flagging unreviewed mixed-account transactions and meals or travel entries missing a business purpose](../screenshots/tax-prep-audit.png)
+
+**Tax Prep — Saved Payee Rules.** Exact or contains rules that automatically classify recurring vendors (business/personal, business-use %, Schedule C line, and custom tags) on bank import or on demand across unreviewed rows.
+
+![Tax Prep Payee Rules tab listing six saved rules with exact or contains badges, business percentages, Schedule C lines, and tags](../screenshots/tax-prep-rules.png)
+
 ### Safety
 
-**Backups.** Verified point-in-time backups, manual or automatic on quit, optionally encrypted.
+**Backups.** Verified point-in-time backups, manual or automatic on quit, optionally encrypted — with per-Mac labels and per-Mac retention pruning for shared iCloud Drive folders.
 
-![Backups sheet listing backups with Back Up Now and Restore buttons](../screenshots/backups.png)
+![Backups sheet listing multi-Mac backups with Date, Mac, Type, and Size columns alongside Back Up Now and Restore buttons](../screenshots/backups.png)
 
 **Check Data File.** Looks for database damage and bookkeeping inconsistencies: broken transfers, splits that don't add up, duplicates.
 

@@ -241,6 +241,16 @@
       "height": 1200
     },
     {
+      "id": "register-bulk-tags",
+      "file": "docs/screenshots/register-bulk-tags.png",
+      "title": "Multiselect bulk actions and tags",
+      "caption": "Select multiple rows across a checking or credit card register to bulk-assign Business/Personal, Schedule C lines, business-use %, categories, tags, or cleared status — with single-step ⌘Z undo.",
+      "alt": "Studio Visa register with four transactions selected, colored tag pills, Business and Schedule C Line columns, and the floating bulk action bar at the bottom",
+      "group": "Registers",
+      "width": 1920,
+      "height": 1200
+    },
+    {
       "id": "register-auto-loan",
       "file": "docs/screenshots/register-auto-loan.png",
       "title": "Loan register",
@@ -293,10 +303,30 @@
     {
       "id": "purchases-itemized",
       "file": "docs/screenshots/purchases-itemized.png",
-      "title": "An itemized purchase",
-      "caption": "A camera bought for the business, entered by hand from the card charge: each item has a Schedule C line, a business-use percentage and a purpose.",
-      "alt": "Purchases view with three items selected and their business details in the side panel",
+      "title": "Itemized purchase with business assignment and tags",
+      "caption": "A camera bought for the business, itemized from the card charge: pick any active business directly on the items, set a Schedule C line, business-use %, purpose, and attach multiple colored tags inline.",
+      "alt": "Purchases view with three camera items selected showing the multi-business picker, Schedule C line, and inline colored tag pills in the side panel",
       "group": "Purchases",
+      "width": 1920,
+      "height": 1200
+    },
+    {
+      "id": "tags-overview",
+      "file": "docs/screenshots/tags-overview.png",
+      "title": "Tags overview and management",
+      "caption": "Every custom tag in one sortable table: colored badges, notes, separate purchase and register transaction counts, deduplicated item counts, and net totals — with create, edit, merge, and delete.",
+      "alt": "Tags overview table listing seven color-coded tags with purchase counts, transaction counts, deduplicated item totals, and net amounts",
+      "group": "Tags",
+      "width": 1920,
+      "height": 1200
+    },
+    {
+      "id": "tags-by-tag",
+      "file": "docs/screenshots/tags-by-tag.png",
+      "title": "By Tag explorer with deduplicated totals",
+      "caption": "Inspect every purchase item and register transaction carrying a tag, edit its color and notes inline, filter by period or business, and see linked charges deduplicated automatically from the total.",
+      "alt": "By Tag view for the Equipment tag showing 39 mixed purchase items and register transactions with purple Equipment and red State Sales Tax pills and deduplicated total",
+      "group": "Tags",
       "width": 1920,
       "height": 1200
     },
@@ -384,8 +414,8 @@
       "id": "schedule-c",
       "file": "docs/screenshots/schedule-c.png",
       "title": "Schedule C",
-      "caption": "A draft Schedule C for a sole-proprietor business, line by line, with the vehicle worksheet underneath and a CSV export for the accountant.",
-      "alt": "Schedule C report with income, expense lines and net profit",
+      "caption": "A draft Schedule C for a sole-proprietor business — rolling up linked accounts, tagged register entries, and itemized purchases without double counting — with tag filters, a live Audit Clear badge, and one-click Accountant Package export.",
+      "alt": "Schedule C report with income, expense lines, net profit, vehicle mileage, Audit Clear badge, and Accountant Package button",
       "group": "Business and Schedule C",
       "width": 1920,
       "height": 1200
@@ -396,6 +426,16 @@
       "title": "Profit & Loss",
       "caption": "Income and expenses by category for the year, with a month-by-month chart.",
       "alt": "Profit and loss report with category totals and a monthly bar chart",
+      "group": "Business and Schedule C",
+      "width": 1920,
+      "height": 1200
+    },
+    {
+      "id": "business-purchases",
+      "file": "docs/screenshots/business-purchases.png",
+      "title": "Business Purchases tab",
+      "caption": "Every itemized purchase assigned to a specific business in one place, with period and tag filters — rolling directly into that business's Schedule C using the linked charge date.",
+      "alt": "Business Purchases tab for Juniper Lane Studio listing 79 itemized business purchases with totals and quick B/P/T tagging footer",
       "group": "Business and Schedule C",
       "width": 1920,
       "height": 1200
@@ -451,11 +491,41 @@
       "height": 1200
     },
     {
+      "id": "tax-prep-progress",
+      "file": "docs/screenshots/tax-prep-progress.png",
+      "title": "Tax Prep — Review Progress",
+      "caption": "Per-account checking and credit card review progress bars for the tax year, with one-click buttons to jump straight into each account's unreviewed rows and export an Accountant Package.",
+      "alt": "Tax Prep Review Progress tab showing completion bars for every account and blue Review Unreviewed jump buttons",
+      "group": "Business and Schedule C",
+      "width": 1920,
+      "height": 1200
+    },
+    {
+      "id": "tax-prep-audit",
+      "file": "docs/screenshots/tax-prep-audit.png",
+      "title": "Tax Prep — Schedule C Pre-Flight Audit",
+      "caption": "Checks every business and mixed account for IRS accuracy gaps before filing: unreviewed entries, missing Schedule C lines, $2,500+ capitalization candidates, meals/travel missing business purpose, possible duplicates, and unlinked purchases.",
+      "alt": "Tax Prep Pre-Flight Audit tab flagging unreviewed mixed-account transactions and meals or travel entries missing a business purpose",
+      "group": "Business and Schedule C",
+      "width": 1920,
+      "height": 1200
+    },
+    {
+      "id": "tax-prep-rules",
+      "file": "docs/screenshots/tax-prep-rules.png",
+      "title": "Tax Prep — Saved Payee Rules",
+      "caption": "Exact or contains rules that automatically classify recurring vendors (business/personal, business-use %, Schedule C line, and custom tags) on bank import or on demand across unreviewed rows.",
+      "alt": "Tax Prep Payee Rules tab listing six saved rules with exact or contains badges, business percentages, Schedule C lines, and tags",
+      "group": "Business and Schedule C",
+      "width": 1920,
+      "height": 1200
+    },
+    {
       "id": "backups",
       "file": "docs/screenshots/backups.png",
       "title": "Backups",
-      "caption": "Verified point-in-time backups, manual or automatic on quit, optionally encrypted.",
-      "alt": "Backups sheet listing backups with Back Up Now and Restore buttons",
+      "caption": "Verified point-in-time backups, manual or automatic on quit, optionally encrypted — with per-Mac labels and per-Mac retention pruning for shared iCloud Drive folders.",
+      "alt": "Backups sheet listing multi-Mac backups with Date, Mac, Type, and Size columns alongside Back Up Now and Restore buttons",
       "group": "Safety",
       "width": 1920,
       "height": 1200

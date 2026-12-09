@@ -48,12 +48,16 @@ enum DemoTour {
     static let scenes: [DemoScene] = [
         DemoScene(name: "register-checking", account: "Joint Checking", focusPayee: "Cascade Power & Light"),
         DemoScene(name: "register-credit-card", account: "Rewards Visa", focusPayee: "Paws & Claws Vet"),
+        DemoScene(name: "register-bulk-tags", account: "Studio Visa",
+                  presets: ["register.filter": RegisterFilter.last12Months.rawValue, "register.selectCount": "4"]),
         DemoScene(name: "register-auto-loan", account: "Auto Loan", presets: ["register.filter": RegisterFilter.last12Months.rawValue]),
         DemoScene(name: "balance-account", account: "Joint Checking", sheet: "balance", presets: ["balance.marking": "1"]),
         DemoScene(name: "bank-import", account: "Rewards Visa", sheet: "bankImport"),
         DemoScene(name: "bank-import-history", account: "Rewards Visa", sheet: "bankImport", presets: ["bankImport.tab": "history"]),
         DemoScene(name: "purchases-review", page: "purchases", defaults: ["purchases.show": "Needs review"]),
         DemoScene(name: "purchases-itemized", page: "purchases", purchaseVendor: "Keystone Camera & Video"),
+        DemoScene(name: "tags-overview", page: "tags", presets: ["tags.mode": "All Tags"]),
+        DemoScene(name: "tags-by-tag", page: "tags", presets: ["tags.mode": "By Tag", "tags.select": "Equipment"]),
         DemoScene(name: "find-transactions", page: "find", presets: ["find.query": "evergreen"]),
         DemoScene(name: "payees-overview", page: "payees"),
         DemoScene(name: "payees-report", page: "payees", presets: ["payees.preset": "Utilities"]),
@@ -65,11 +69,15 @@ enum DemoTour {
         DemoScene(name: "scenarios", page: "forecast", presets: ["forecast.scenarioName": "Lose the retainer client", "forecast.showScenarios": "1"]),
         DemoScene(name: "schedule-c", business: "Juniper Lane Studio", presets: ["business.tab": "Schedule C", "business.lastYear": "1"]),
         DemoScene(name: "profit-and-loss", business: "Juniper Lane Studio", presets: ["business.tab": "Profit & Loss", "business.lastYear": "1"]),
+        DemoScene(name: "business-purchases", business: "Juniper Lane Studio", presets: ["business.tab": "Purchases"]),
         DemoScene(name: "tag-transactions", business: "Tidepool Prints", presets: ["business.tab": "Tag Transactions"]),
         DemoScene(name: "vehicles-and-mileage", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage"]),
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
         DemoScene(name: "tax-line-setup", business: "Juniper Lane Studio", presets: ["business.tab": "Tax Line Setup"]),
         DemoScene(name: "all-businesses", page: "allBusinesses", presets: ["business.lastYear": "1"]),
+        DemoScene(name: "tax-prep-progress", page: "taxPrep", presets: ["taxPrep.tab": "Review Progress", "business.lastYear": "1"]),
+        DemoScene(name: "tax-prep-audit", page: "taxPrep", presets: ["taxPrep.tab": "Pre-Flight Audit", "business.lastYear": "1"]),
+        DemoScene(name: "tax-prep-rules", page: "taxPrep", presets: ["taxPrep.tab": "Payee Rules"]),
         DemoScene(name: "backups", account: "Joint Checking", sheet: "backups"),
         DemoScene(name: "check-data-file", account: "Joint Checking", sheet: "dataCheck"),
     ]
@@ -90,7 +98,12 @@ enum DemoTour {
         if empty {
             report.append(await capture(window, to: folder, name: "welcome"))
         } else {
-            _ = try? Backup.make(.manual)
+            // Use neutral invented Mac names so the Backups screenshot showcases multi-Mac labeling
+            // without ever showing the developer's real machine name.
+            let now = Date()
+            _ = try? Backup.make(.automatic, now: now.addingTimeInterval(-2 * 86_400), hostName: "Studio Mac")
+            _ = try? Backup.make(.automatic, now: now.addingTimeInterval(-6 * 3_600), hostName: "Travel MacBook")
+            _ = try? Backup.make(.manual, now: now, hostName: "Studio Mac")
             for scene in scenes where only?.contains(scene.name) ?? true {
                 presets = [:]
                 NotificationCenter.default.post(name: .demoScene, object: DemoScene())

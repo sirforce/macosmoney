@@ -12,10 +12,11 @@ Money was discontinued years ago and only runs on Windows. MacMoney lets you mov
 
 | | |
 |---|---|
-| ![Checking register](docs/screenshots/register-checking.png) | ![Importing bank files](docs/screenshots/bank-import.png) |
-| ![Schedule C for a home business](docs/screenshots/schedule-c.png) | ![Payee report](docs/screenshots/payees-report.png) |
+| ![Checking register](docs/screenshots/register-checking.png) | ![Register multiselect bulk actions and tags](docs/screenshots/register-bulk-tags.png) |
+| ![By Tag explorer with deduplicated totals](docs/screenshots/tags-by-tag.png) | ![Itemized purchase with business picker and tags](docs/screenshots/purchases-itemized.png) |
+| ![Schedule C with Audit Clear badge and Accountant Package](docs/screenshots/schedule-c.png) | ![Tax Prep review progress dashboard](docs/screenshots/tax-prep-progress.png) |
 
-Every picture shows invented sample data. [More screenshots](docs/project-page/README.md#screenshots)
+Every picture shows invented sample data. [All 33 screenshots](docs/project-page/README.md#screenshots)
 
 ## Download
 

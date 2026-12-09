@@ -42,6 +42,8 @@ final class DemoDataTests: XCTestCase {
         XCTAssertGreaterThan(try ctx.fetchCount(FetchDescriptor<Purchase>()), 100)
         XCTAssertGreaterThan(try ctx.fetchCount(FetchDescriptor<MileageEntry>()), 100)
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<BankImportBatch>()), 2)
+        XCTAssertGreaterThanOrEqual(try ctx.fetchCount(FetchDescriptor<Tag>()), 6)
+        XCTAssertGreaterThanOrEqual(try ctx.fetchCount(FetchDescriptor<PayeeRule>()), 5)
 
         let entries = try ctx.fetch(FetchDescriptor<Entry>())
         let first = Day.date(year: 2022, month: 1, day: 1)
@@ -51,6 +53,10 @@ final class DemoDataTests: XCTestCase {
         XCTAssertTrue(entries.contains { $0.isVoid })
         XCTAssertTrue(entries.contains { $0.isSplit })
         XCTAssertTrue(entries.contains { $0.businessPercent < 100 })
+        XCTAssertTrue(entries.contains { !$0.tags.isEmpty })
+
+        let items = try ctx.fetch(FetchDescriptor<PurchaseItem>())
+        XCTAssertTrue(items.contains { !$0.tags.isEmpty })
     }
 
     func testBalancesStayBelievable() throws {

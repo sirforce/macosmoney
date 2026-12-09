@@ -49,6 +49,21 @@
 - **Multi-Mac shared backup learning:** Real-world testing across two Macs sharing an iCloud Drive backup folder uncovered a subtle UX and retention trap—updating MacMoney on a second Mac wrote unlabelled automatic backups on top of the primary Mac's history and shared a single global `keep N` pruning pool. `0.13.1` embeds each Mac's sanitized name into backup filenames and the Backups/Restore UI (`This Mac` vs. other Macs), scopes automatic retention pruning per Mac, skips redundant quit-time automatic backups when a restore is staged, and explicitly flushes `ModelContext` before quit snapshots.
 - **Release packaging learning:** Hardened the DMG builder in `tools/release/release.sh` with a `-nobrowse` writable APFS image and `-force` detach fallback before UDZO conversion to eliminate macOS `Resource busy` unmount failures when CoreSimulator or Spotlight inspects newly mounted volumes.
 
+## New & Refreshed Marketing Screenshots (33 Total, OCR-Verified)
+
+All 33 screenshots in `docs/screenshots/` (1920×1200 PNG, generated from synthetic `--demo` data and OCR-verified clean) have been regenerated for `0.13.1`, including **7 brand-new showcase screenshots** and refreshed versions of `purchases-itemized.png`, `schedule-c.png`, and `backups.png`:
+
+- **Tags Overview:** `docs/screenshots/tags-overview.png` — sortable All Tags management table with 7 color-coded tags, purchase & register counts, deduplicated item counts, and net totals
+- **By Tag Explorer:** `docs/screenshots/tags-by-tag.png` — mixed purchase items and register transactions with multi-tag pills (`Equipment` + `State Sales Tax`) and automatic linked-charge deduplication
+- **Register Multiselect & Bulk Actions:** `docs/screenshots/register-bulk-tags.png` — 4 selected rows with colored tag pills, `Business` and `Line` columns, and the floating Bulk Action Bar with `⌘Z` undo
+- **Business Purchases Tab:** `docs/screenshots/business-purchases.png` — per-business itemized purchase list rolling into Schedule C
+- **Tax Prep — Review Progress:** `docs/screenshots/tax-prep-progress.png` — per-account completion bars with one-click `Review Unreviewed…` jump buttons and Accountant Package export
+- **Tax Prep — Pre-Flight Audit:** `docs/screenshots/tax-prep-audit.png` — Schedule C accuracy audit flagging unreviewed mixed-account entries and meals/travel missing business purpose
+- **Tax Prep — Payee Rules:** `docs/screenshots/tax-prep-rules.png` — saved exact/contains vendor classification rules with business %, Schedule C lines, and tags
+- **Refreshed Highlights:** `docs/screenshots/purchases-itemized.png` (inline multi-business picker + tag token editor), `docs/screenshots/schedule-c.png` (`Audit Clear` badge + `Accountant Package…` + tag filter), and `docs/screenshots/backups.png` (new **Mac** column with multi-Mac labeled backups)
+
+All 33 entries are registered in [`docs/project-page/project.json`](project.json) with titles, captions, alt text, groups, and dimensions (`links.rawBase` = `https://raw.githubusercontent.com/sirforce/macosmoney/main/`).
+
 ## Suggested Changelog / Timeline Entry for Portfolio Site
 
 > **Dec 2026 — MacMoney 0.13.1:** Shipped cross-app colored tags and tag management, multi-business itemized purchase roll-ups into Schedule C & P&L, multiselect bulk classification and saved payee rules across checking and credit card registers, a Tax Prep hub with a Schedule C pre-flight audit and printable PDF + multi-CSV Accountant Export Package, and multi-Mac labeled/per-Mac-pruned backups for shared iCloud Drive folders.

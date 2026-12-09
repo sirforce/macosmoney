@@ -287,6 +287,8 @@ struct ContentView: View {
             case "bills": selection = .bills
             case "forecast": selection = .forecast
             case "find": selection = .find
+            case "tags": selection = .tags
+            case "taxPrep": selection = .taxPrep
             case "allBusinesses": selection = .allBusinesses
             case "purchases":
                 purchaseJump = scene.purchaseVendor.flatMap { v in allPurchases.filter { $0.vendor == v }.max { $0.date < $1.date }?.uuid }

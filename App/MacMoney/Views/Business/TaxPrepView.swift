@@ -29,8 +29,8 @@ struct TaxPrepView: View {
         var id: String { rawValue }
     }
 
-    @State private var tab: Tab = .audit
-    @State private var year = Day.year(of: Day.today)
+    @State private var tab: Tab = DemoTour.preset("taxPrep.tab").flatMap(Tab.init(rawValue:)) ?? .audit
+    @State private var year = Day.year(of: Day.today) - (DemoTour.preset("business.lastYear") == nil ? 0 : 1)
     @State private var custom = false
     @State private var from = Day.startOfYear(Day.today)
     @State private var to = Day.today

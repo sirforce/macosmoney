@@ -253,6 +253,14 @@ struct RegisterView: View {
                 businessFilter = bf
             }
             applyFocus()
+            if let n = DemoTour.preset("register.selectCount").flatMap(Int.init), n > 0 {
+                let today = Day.today
+                let visible = balancedRows().filter {
+                    filter.includes($0.row, today: today, taxYear: selectedTaxYear, customFrom: customFrom, customTo: customTo)
+                    && businessFilter.matches($0.row)
+                }
+                selection = Set(visible.suffix(n).map(\.id))
+            }
         }
         .onChange(of: filter) {
             if jumping { jumping = false } else if filter != .taxYear && filter != .customRange {

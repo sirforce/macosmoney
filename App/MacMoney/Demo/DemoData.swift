@@ -199,6 +199,7 @@ final class DemoBuilder {
         makeScenarios()
         makePresets()
         linkPurchases()
+        makeTagsAndPayeeRules()
 
         // Start each account high enough that it never ran dry along the way.
         settleOpeningBalance(checking, floor: 1_400_00)
@@ -1103,5 +1104,113 @@ final class DemoBuilder {
         preset("Studio clients", "depositSources", ["Harbor & Pine Outfitters", "Blue Heron Dental", "Northgate Community Foundation",
                                                     "Tamarack Brewing Co.", "Wren & Finch Books"], period: .allDates)
         preset("Paychecks", "depositSources", ["Larkspur Medical Group"], period: .allDates)
+    }
+
+    private func makeTagsAndPayeeRules() {
+        func makeTag(_ name: String, _ color: TagColor, _ notes: String, daysAgo: Int) -> Tag {
+            let t = Tag(name: name, color: color)
+            t.notes = notes
+            t.created = ago(daysAgo)
+            ctx.insert(t)
+            return t
+        }
+
+        let equipment = makeTag("Equipment", .purple, "Cameras, lenses, lighting, and studio hardware", daysAgo: 210)
+        let homeStudio = makeTag("Home Studio", .teal, "Shared home-office utilities, software, and studio supplies", daysAgo: 180)
+        let printCogs = makeTag("Print Shop COGS", .green, "Tidepool Prints paper stock, ink, packaging, and shipping", daysAgo: 150)
+        let clientMeetings = makeTag("Client Meetings", .blue, "Client meals, coffee meetings, and on-site parking", daysAgo: 120)
+        let designConf = makeTag("DesignConf", .orange, "Annual design conference airfare, hotel, and registration", daysAgo: 90)
+        let stateTax = makeTag("State Sales Tax", .red, "Purchases tracked for state sales and use tax reporting", daysAgo: 60)
+        let homeUpkeep = makeTag("Home Upkeep", .indigo, "Major home repairs, hardware runs, and seasonal maintenance", daysAgo: 30)
+
+        let entries = (try? ctx.fetch(FetchDescriptor<Entry>())) ?? []
+        for e in entries where !e.isSplitLine {
+            let payeeName = (e.payee?.name ?? "").lowercased()
+            let raw = (e.bankDescription ?? "").lowercased()
+            var tags = Set<UUID>()
+            if payeeName.contains("keystone camera") {
+                tags.insert(equipment.uuid)
+                tags.insert(stateTax.uuid)
+            } else if payeeName.contains("pixelforge") || payeeName.contains("cloudnest") || payeeName.contains("fontfoundry")
+                        || payeeName.contains("fiberlink") || payeeName.contains("clearwave") {
+                tags.insert(homeStudio.uuid)
+            } else if payeeName.contains("inkwell print") {
+                tags.insert(printCogs.uuid)
+                tags.insert(stateTax.uuid)
+            } else if payeeName.contains("parcelpost") {
+                tags.insert(printCogs.uuid)
+            } else if raw.contains("client") || payeeName.contains("citypark")
+                        || (e.account === bizVisa && (payeeName.contains("copper kettle") || payeeName.contains("juniper coffee"))) {
+                tags.insert(clientMeetings.uuid)
+            } else if payeeName.contains("designconf") || payeeName.contains("hotel meridian")
+                        || (e.account === bizVisa && payeeName.contains("alpine air")) {
+                tags.insert(designConf.uuid)
+            } else if payeeName.contains("timberline hardware") {
+                tags.insert(homeUpkeep.uuid)
+            }
+            if !tags.isEmpty { e.tags = tags }
+        }
+
+        let purchases = (try? ctx.fetch(FetchDescriptor<Purchase>())) ?? []
+        for p in purchases {
+            let vendor = p.vendor.lowercased()
+            for item in p.items ?? [] {
+                var tags = Set<UUID>()
+                if vendor.contains("keystone camera") {
+                    tags.insert(equipment.uuid)
+                    tags.insert(stateTax.uuid)
+                } else if vendor.contains("timberline hardware") {
+                    if item.businessUUID == prints.uuid {
+                        tags.insert(printCogs.uuid)
+                    } else {
+                        tags.insert(homeUpkeep.uuid)
+                    }
+                } else if item.businessUUID == studio.uuid {
+                    let lower = item.name.lowercased()
+                    if lower.contains("ssd") || lower.contains("tripod") || lower.contains("light")
+                        || lower.contains("mic") || lower.contains("usb") || lower.contains("monitor")
+                        || lower.contains("camera") || lower.contains("lens") {
+                        tags.insert(equipment.uuid)
+                    } else {
+                        tags.insert(homeStudio.uuid)
+                    }
+                } else if item.businessUUID == prints.uuid {
+                    tags.insert(printCogs.uuid)
+                    tags.insert(stateTax.uuid)
+                } else if item.isPersonal {
+                    let lower = item.name.lowercased()
+                    if lower.contains("filter") || lower.contains("bulb") || lower.contains("hose")
+                        || lower.contains("stain") || lower.contains("tape") || lower.contains("paint") {
+                        tags.insert(homeUpkeep.uuid)
+                    }
+                }
+                if !tags.isEmpty { item.tags = tags }
+            }
+        }
+
+        func addRule(_ pattern: String, exact: Bool, assignment: PurchaseItem.Assignment,
+                     line: TaxLine? = nil, percent: Int = 100, tags: [Tag] = [], notes: String = "") {
+            let r = PayeeRule(payeePattern: pattern)
+            r.matchExact = exact
+            r.assignment = assignment
+            r.taxLine = line
+            r.businessPercent = percent
+            r.tags = Set(tags.map(\.uuid))
+            r.notes = notes
+            ctx.insert(r)
+        }
+
+        addRule("Pixelforge Creative Suite", exact: false, assignment: .business(studio.uuid),
+                line: .office, tags: [homeStudio], notes: "Monthly studio design software")
+        addRule("Cloudnest Hosting", exact: false, assignment: .business(studio.uuid),
+                line: .office, tags: [homeStudio], notes: "Portfolio & client staging servers")
+        addRule("FiberLink Internet", exact: true, assignment: .business(studio.uuid),
+                line: .utilities, percent: 40, tags: [homeStudio], notes: "40% business share of home internet")
+        addRule("Clearwave Mobile", exact: true, assignment: .business(studio.uuid),
+                line: .utilities, percent: 50, tags: [homeStudio], notes: "50% business share of mobile phone")
+        addRule("Inkwell Print Lab", exact: false, assignment: .business(prints.uuid),
+                line: .cogsMaterials, tags: [printCogs, stateTax], notes: "Tidepool Prints archival print runs")
+        addRule("Greenfield Market", exact: false, assignment: .personal,
+                notes: "Household groceries")
     }
 }

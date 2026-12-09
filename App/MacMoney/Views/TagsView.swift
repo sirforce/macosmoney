@@ -31,7 +31,7 @@ struct TagsView: View {
         var id: String { rawValue }
     }
 
-    @State private var mode: Mode = .byTag
+    @State private var mode: Mode = DemoTour.preset("tags.mode").flatMap(Mode.init(rawValue:)) ?? .byTag
     @State private var tagSort: TagSort = .nameAsc
     @State private var selectedTagID: UUID?
     @State private var overviewSelection = Set<UUID>()
@@ -166,7 +166,12 @@ struct TagsView: View {
             }
         }
         .onAppear {
-            if selectedTagID == nil { selectedTagID = TagStore.sorted(allTags).first?.uuid }
+            if let wanted = DemoTour.preset("tags.select"),
+               let match = allTags.first(where: { $0.name.caseInsensitiveCompare(wanted) == .orderedSame }) {
+                selectedTagID = match.uuid
+            } else if selectedTagID == nil {
+                selectedTagID = TagStore.sorted(allTags).first?.uuid
+            }
         }
         .sheet(isPresented: $showNewTag) {
             NewTagSheet(title: "New Tag", confirmLabel: "Create") { created in
