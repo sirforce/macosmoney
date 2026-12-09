@@ -6,6 +6,24 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.13.0</title>
+      <pubDate>Wed, 09 Dec 2026 05:13:20 GMT</pubDate>
+      <sparkle:version>19</sparkle:version>
+      <sparkle:shortVersionString>0.13.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Tags &amp; Tag Management:</b> Create colored tags with optional notes and attach multiple tags to both purchase items and register transactions. Manage, sort, rename, recolor, merge, and delete tags from the new <b>Tags</b> sidebar page (with deduplicated totals across linked purchases and charges), or create and toggle tags on the fly from detail panels, right-click menus, the <b><code>T</code></b> shortcut, and multi-tag filters (Match Any / Match All / Untagged).</li>
+<li><b>Multi-Business Purchases &amp; Schedule C Roll-Up:</b> Assign or reassign individual purchase items directly to any active business (different items in the same order can go to different businesses or personal), mark older businesses <b>Inactive</b> to hide them from pickers while preserving historical reports, and review each business's purchases in its own <b>Purchases</b> tab. Business-tagged purchase items now roll up automatically into <b>Schedule C</b>, <b>Profit &amp; Loss</b>, and <b>All Businesses</b> using the linked charge date without double-counting linked card charges.</li>
+<li><b>Checking &amp; Credit Card Multiselect, Bulk Actions, &amp; Tax-Year Filters:</b> Shift-click or ⌘-click multiple rows in any account register, Find Transactions, or Payees to bulk-assign Business/Personal, Schedule C lines, Business %, Categories, Tags, or Cleared status—with full <code>⌘Z</code> undo. Filter registers by Business/Personal/Unreviewed/Missing Schedule C line, specific tax year, or custom date range, use <b><code>B</code></b>/<b><code>P</code></b>/<b><code>T</code></b> shortcuts, and export any filtered register to CSV.</li>
+<li><b>Payee Rules:</b> Save rules (exact or contains) for recurring vendors to auto-assign Business/Personal, Schedule C lines, and tags on bank import or on demand across unreviewed entries without overwriting already-reviewed transactions.</li>
+<li><b>Tax Prep Hub &amp; Accountant Export Package:</b> New <b>Tax Prep</b> page under Business with per-account review progress, a <b>Schedule C Pre-Flight Audit</b> (missing lines, unreviewed items, $2,500+ capitalization checks, meals/travel purpose reminders, possible duplicates, unlinked purchases), a side-by-side <b>Category &amp; Line Matrix</b>, one-click <b>NY / State Tax</b> starter tags, and an <b>Accountant Package</b> exporter that produces CSVs (including tags and receipt filenames) plus a printable PDF summary.</li>
+<li><b>Purchases Review &amp; Backup Compatibility:</b> Items marked Personal or Business in multi-item orders now leave <b>Needs review</b> immediately. Backups include all tags, tag links, active/inactive business flags, and payee rules, and older <code>.macmoneybackup</code> files continue to restore cleanly into 0.13.0.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.13.0/MacMoney-0.13.0.dmg" length="16964434" type="application/octet-stream" sparkle:edSignature="F0HAcGaNy5JkmVVcYVpRrLRMOBPG15dfdbwcaVdsQwt8cXT5BAHAGQPL2R8CFiNcbHvGZXqh4PfEJ5Pd34DSAw=="/>
+    </item>
+    <item>
       <title>MacMoney 0.12.1</title>
       <pubDate>Sat, 05 Dec 2026 06:29:08 GMT</pubDate>
       <sparkle:version>16</sparkle:version>
