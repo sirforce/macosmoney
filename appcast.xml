@@ -6,6 +6,21 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.13.1</title>
+      <pubDate>Wed, 09 Dec 2026 05:41:52 GMT</pubDate>
+      <sparkle:version>22</sparkle:version>
+      <sparkle:shortVersionString>0.13.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Multi-Mac Backups in Shared Folders:</b> New backups now include the Mac's name in the filename and show a <b>Mac</b> column in <b>File ▸ Backups…</b> (and in the <b>Restore Backup</b> sheet) so you can immediately tell which Mac created each backup when sharing an iCloud Drive folder. Older backups remain fully compatible.</li>
+<li><b>Per-Mac Automatic Backup Retention:</b> Keeping the last *N* automatic backups now applies separately per Mac, so opening or updating MacMoney on a second Mac can no longer prune away your primary Mac's automatic backups.</li>
+<li><b>Cleaner Restores &amp; Quit Saves:</b> Restoring a backup no longer creates a duplicate <code>(Automatic)</code> backup right before <code>(Before restore)</code>, and MacMoney now explicitly flushes any pending edits to disk before taking the automatic backup on quit.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.13.1/MacMoney-0.13.1.dmg" length="16977344" type="application/octet-stream" sparkle:edSignature="JMJsMbBhfJbUMZU4cuOu4vUuuE4bqz/A0+RUde+85CGafCVe8MeOr1oNUaX0L6UjkR9GvD9qGtaHFHCERhxLDg=="/>
+    </item>
+    <item>
       <title>MacMoney 0.13.0</title>
       <pubDate>Wed, 09 Dec 2026 05:13:20 GMT</pubDate>
       <sparkle:version>19</sparkle:version>
