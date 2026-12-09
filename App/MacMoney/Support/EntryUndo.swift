@@ -30,6 +30,7 @@ struct EntrySnapshot: Equatable {
     var vehicleExpenseRaw: String?
     var billUUID: UUID?
     var bankDescription: String?
+    var tagUUIDs: String?
     var splits: [EntrySnapshot]
 
     init(_ e: Entry) {
@@ -60,6 +61,7 @@ struct EntrySnapshot: Equatable {
         vehicleExpenseRaw = e.vehicleExpenseRaw
         billUUID = e.billUUID
         bankDescription = e.bankDescription
+        tagUUIDs = e.tagUUIDs
         splits = e.sortedSplits.map(EntrySnapshot.init)
     }
 
@@ -91,6 +93,7 @@ struct EntrySnapshot: Equatable {
         e.vehicleExpenseRaw = vehicleExpenseRaw
         e.billUUID = billUUID
         e.bankDescription = bankDescription
+        e.tagUUIDs = tagUUIDs
 
         let wanted = Set(splits.map(\.uuid))
         for s in e.splits ?? [] where !wanted.contains(s.uuid) { context.delete(s) }

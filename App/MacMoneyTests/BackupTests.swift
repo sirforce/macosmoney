@@ -1,5 +1,6 @@
 import XCTest
 import SwiftData
+import SQLite3
 @testable import MacMoney
 
 @MainActor
@@ -255,6 +256,250 @@ final class BackupTests: XCTestCase {
             XCTAssertEqual(a.yearAmounts, [2024: 379_00, 2025: 606_40])
             XCTAssertEqual(a.remainingCents(), 809_60)
             XCTAssertEqual(a.placedInService, Day.date(year: 2024, month: 8, day: 22))
+        }
+    }
+
+    /// Tags, tag links on entries & purchase items, and active/inactive business flags all survive
+    /// encrypted and unencrypted backup/restore round trips.
+    func testTagsAndMultiBusinessBackupAndRestoreRoundTrip() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let folder = dir.appendingPathComponent("Backups")
+        var saxID = UUID(), sfeID = UUID(), tagID = UUID()
+
+        try withStore(store) { ctx in
+            let sax = Business(name: "Sax"); sax.isActive = false
+            let sfe = Business(name: "Sir Force Experience"); sfe.isActive = true
+            ctx.insert(sax); ctx.insert(sfe)
+            saxID = sax.uuid; sfeID = sfe.uuid
+
+            let tag = Tag(name: "Live Rig", color: .purple)
+            tag.notes = "Touring gear"
+            ctx.insert(tag)
+            tagID = tag.uuid
+
+            let acct = Account(name: "Card", kind: .creditCard); ctx.insert(acct)
+            let e = Entry(account: acct, date: Day.date(year: 2026, month: 5, day: 10), amountCents: -99_00)
+            e.business = sfe
+            e.tags = [tag.uuid]
+            ctx.insert(e)
+
+            let p = Purchase(vendor: "Amazon", date: Day.date(year: 2026, month: 5, day: 8))
+            p.entryUUID = e.uuid
+            ctx.insert(p)
+            let pi = PurchaseItem(name: "In-Ear Monitors", amountCents: 99_00)
+            pi.assignment = .business(sfe.uuid)
+            pi.taxLine = .supplies
+            pi.tags = [tag.uuid]
+            ctx.insert(pi); pi.purchase = p
+
+            let rule = PayeeRule(payeePattern: "Sweetwater")
+            rule.assignment = .business(sfe.uuid)
+            rule.taxLine = .supplies
+            rule.tags = [tag.uuid]
+            ctx.insert(rule)
+        }
+
+        let backup = try Backup.make(.manual, store: store, folder: folder, encryption: .password("tour gear"))
+        try FileManager.default.removeItem(at: store)
+        for suffix in ["-wal", "-shm"] { try? FileManager.default.removeItem(atPath: store.path + suffix) }
+
+        try Backup.scheduleRestore(from: backup, password: "tour gear", stagingFolder: dir)
+        let msg = Backup.applyPendingRestore(store: store, folder: folder, encryption: .none)
+        XCTAssertTrue(msg?.hasPrefix("Restored") ?? false, msg ?? "nil")
+
+        try withStore(store) { ctx in
+            let businesses = try ctx.fetch(FetchDescriptor<Business>())
+            let sax = try XCTUnwrap(businesses.first { $0.uuid == saxID })
+            let sfe = try XCTUnwrap(businesses.first { $0.uuid == sfeID })
+            XCTAssertFalse(sax.isActive)
+            XCTAssertTrue(sfe.isActive)
+
+            let tag = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Tag>()).first)
+            XCTAssertEqual(tag.uuid, tagID)
+            XCTAssertEqual(tag.name, "Live Rig")
+            XCTAssertEqual(tag.color, .purple)
+            XCTAssertEqual(tag.notes, "Touring gear")
+
+            let e = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Entry>()).first)
+            XCTAssertEqual(e.tags, [tagID])
+
+            let pi = try XCTUnwrap(try ctx.fetch(FetchDescriptor<PurchaseItem>()).first)
+            XCTAssertEqual(pi.businessUUID, sfeID)
+            XCTAssertEqual(pi.tags, [tagID])
+
+            let rule = try XCTUnwrap(try ctx.fetch(FetchDescriptor<PayeeRule>()).first)
+            XCTAssertEqual(rule.payeePattern, "Sweetwater")
+            XCTAssertEqual(rule.businessUUID, sfeID)
+            XCTAssertEqual(rule.tags, [tagID])
+
+            let report = ScheduleCReport(
+                business: sfe,
+                range: Day.date(year: 2026, month: 1, day: 1)...Day.date(year: 2026, month: 12, day: 31),
+                context: ctx
+            )
+            XCTAssertEqual(report.cents(.supplies), 99_00)
+        }
+    }
+
+    /// A backup created by an older version (no `Tag` table, no `isArchived` on `Business`,
+    /// no `tagUUIDs` on `Entry` or `PurchaseItem`) restores cleanly into this version:
+    /// existing businesses remain active, entries/items start with no tags, and new tags work.
+    func testOldBackupWithoutTagsOrArchivedColumnRestoresCleanly() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let folder = dir.appendingPathComponent("Backups")
+        let legacy = dir.appendingPathComponent("Legacy.store")
+
+        // Create a real SwiftData SQLite store with the pre-update schema (no Tag, no Business.isArchived,
+        // no Entry.tagUUIDs, no PurchaseItem.tagUUIDs) so Core Data writes a genuine older Z_MODELCACHE.
+        let legacySchema = Schema([
+            LegacyV0.Account.self,
+            LegacyV0.Business.self,
+            LegacyV0.Entry.self,
+            LegacyV0.Purchase.self,
+            LegacyV0.PurchaseItem.self,
+        ])
+        let bizUUID = UUID()
+        do {
+            let config = ModelConfiguration("Legacy", schema: legacySchema, url: legacy, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: legacySchema, configurations: config)
+            let ctx = ModelContext(container)
+            let b = LegacyV0.Business(uuid: bizUUID, name: "Sax"); ctx.insert(b)
+            let a = LegacyV0.Account(name: "Checking"); a.business = b; ctx.insert(a)
+            let e = LegacyV0.Entry(account: a, date: Day.date(year: 2025, month: 8, day: 1), amountCents: -75_00); ctx.insert(e)
+            let p = LegacyV0.Purchase(vendor: "Amazon", date: Day.date(year: 2025, month: 8, day: 1)); ctx.insert(p)
+            let pi = LegacyV0.PurchaseItem(name: "Case", amountCents: 75_00, businessUUID: bizUUID, taxLineRaw: TaxLine.supplies.rawValue)
+            ctx.insert(pi); pi.purchase = p
+            try ctx.save()
+        }
+
+        let legacyBackup = try Backup.make(.manual, store: legacy, folder: folder, encryption: .none)
+
+        // Confirm the legacy backup SQLite file truly lacks ZTAG, ZPAYEERULE, ZISARCHIVED, and ZTAGUUIDS.
+        XCTAssertEqual(try Backup.scalar(legacyBackup, "SELECT count(*) FROM sqlite_master WHERE name = 'ZTAG'"), 0)
+        XCTAssertEqual(try Backup.scalar(legacyBackup, "SELECT count(*) FROM sqlite_master WHERE name = 'ZPAYEERULE'"), 0)
+        XCTAssertEqual(try Backup.scalar(legacyBackup, "SELECT count(*) FROM sqlite_master WHERE name = 'ZBUSINESS' AND sql LIKE '%ZISARCHIVED%'"), 0)
+        XCTAssertEqual(try Backup.scalar(legacyBackup, "SELECT count(*) FROM sqlite_master WHERE name = 'ZENTRY' AND sql LIKE '%ZTAGUUIDS%'"), 0)
+        XCTAssertEqual(try Backup.scalar(legacyBackup, "SELECT count(*) FROM sqlite_master WHERE name = 'ZPURCHASEITEM' AND sql LIKE '%ZTAGUUIDS%'"), 0)
+
+        try Backup.scheduleRestore(from: legacyBackup)
+        let msg = Backup.applyPendingRestore(store: store, folder: folder, encryption: .none)
+        XCTAssertTrue(msg?.hasPrefix("Restored") ?? false, msg ?? "nil")
+
+        // Open the restored legacy backup with the current schema (including Tag, isArchived, tagUUIDs).
+        try withStore(store) { ctx in
+            let b = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Business>()).first)
+            XCTAssertEqual(b.uuid, bizUUID)
+            XCTAssertEqual(b.name, "Sax")
+            XCTAssertTrue(b.isActive, "legacy businesses must migrate as active")
+
+            let e = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Entry>()).first)
+            XCTAssertEqual(e.amountCents, -75_00)
+            XCTAssertTrue(e.tags.isEmpty)
+
+            let pi = try XCTUnwrap(try ctx.fetch(FetchDescriptor<PurchaseItem>()).first)
+            XCTAssertEqual(pi.name, "Case")
+            XCTAssertEqual(pi.businessUUID, bizUUID)
+            XCTAssertTrue(pi.tags.isEmpty)
+
+            // New tag and payee-rule features work immediately on the restored legacy store.
+            let tag = try XCTUnwrap(TagStore.findOrCreate(named: "Migrated", color: .green, in: ctx))
+            pi.tags = [tag.uuid]
+            e.tags = [tag.uuid]
+            let rule = PayeeRule(payeePattern: "Legacy Vendor")
+            rule.assignment = .business(b.uuid)
+            ctx.insert(rule)
+        }
+        try withStore(store) { ctx in
+            let tags = try ctx.fetch(FetchDescriptor<Tag>())
+            XCTAssertEqual(tags.map(\.name), ["Migrated"])
+            let rules = try ctx.fetch(FetchDescriptor<PayeeRule>())
+            XCTAssertEqual(rules.map(\.payeePattern), ["Legacy Vendor"])
+            let pi = try XCTUnwrap(try ctx.fetch(FetchDescriptor<PurchaseItem>()).first)
+            XCTAssertEqual(pi.tags, Set(tags.map(\.uuid)))
+            let e = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Entry>()).first)
+            XCTAssertEqual(e.tags, Set(tags.map(\.uuid)))
+        }
+        XCTAssertEqual(try Backup.integrityCheck(store), ["ok"])
+    }
+}
+
+/// Minimal pre-tag, pre-`isArchived` model shapes used strictly to generate a realistic legacy backup file.
+private enum LegacyV0 {
+    @Model final class Business {
+        var uuid: UUID = UUID()
+        var name: String = ""
+        var ein: String?
+        var notes: String?
+        @Relationship(deleteRule: .nullify, inverse: \LegacyV0.Account.business) var accounts: [LegacyV0.Account]? = []
+        @Relationship(deleteRule: .nullify, inverse: \LegacyV0.Entry.business) var entries: [LegacyV0.Entry]? = []
+        init(uuid: UUID = UUID(), name: String) { self.uuid = uuid; self.name = name }
+    }
+
+    @Model final class Account {
+        var uuid: UUID = UUID()
+        var name: String = ""
+        var kindRaw: String = AccountKind.bank.rawValue
+        var isClosed: Bool = false
+        var openingBalanceCents: Int = 0
+        var importHints: String = ""
+        var isBusiness: Bool = false
+        var business: LegacyV0.Business?
+        @Relationship(deleteRule: .cascade, inverse: \LegacyV0.Entry.account) var entries: [LegacyV0.Entry]? = []
+        init(name: String) { self.name = name }
+    }
+
+    @Model final class Entry {
+        var uuid: UUID = UUID()
+        var account: LegacyV0.Account?
+        var date: Date = Date()
+        var amountCents: Int = 0
+        var statusRaw: String = ClearedStatus.uncleared.rawValue
+        var isVoid: Bool = false
+        var isFlagged: Bool = false
+        var splitOrder: Int = 0
+        var business: LegacyV0.Business?
+        var isPersonal: Bool = false
+        var businessPercent: Int = 100
+        init(account: LegacyV0.Account?, date: Date, amountCents: Int) {
+            self.account = account; self.date = date; self.amountCents = amountCents
+        }
+    }
+
+    @Model final class Purchase {
+        var uuid: UUID = UUID()
+        var vendor: String = ""
+        var orderNumber: String = ""
+        var date: Date = Date()
+        var source: String = "manual"
+        var cardLast4: String = ""
+        var usedGiftCard: Bool = false
+        var refundCents: Int = 0
+        var notes: String = ""
+        var link: String = ""
+        var created: Date = Date()
+        @Relationship(deleteRule: .cascade, inverse: \LegacyV0.PurchaseItem.purchase) var items: [LegacyV0.PurchaseItem]? = []
+        init(vendor: String, date: Date) { self.vendor = vendor; self.date = date }
+    }
+
+    @Model final class PurchaseItem {
+        var uuid: UUID = UUID()
+        var purchase: LegacyV0.Purchase?
+        var name: String = ""
+        var asin: String = ""
+        var department: String = ""
+        var quantity: Int = 1
+        var amountCents: Int = 0
+        var businessUUID: UUID?
+        var isPersonal: Bool = false
+        var taxLineRaw: String?
+        var businessPercent: Int = 100
+        var purpose: String = ""
+        var returned: Bool = false
+        var isHidden: Bool = false
+        var notes: String = ""
+        var created: Date = Date()
+        init(name: String, amountCents: Int, businessUUID: UUID?, taxLineRaw: String?) {
+            self.name = name; self.amountCents = amountCents; self.businessUUID = businessUUID; self.taxLineRaw = taxLineRaw
         }
     }
 }

@@ -26,6 +26,7 @@ struct EntryDraft {
     var businessPercent = 100
     var vehicleID: PersistentIdentifier?
     var vehicleExpense: VehicleExpense?
+    var tags: Set<UUID> = []
     var transferAccountID: PersistentIdentifier?
     /// Transfers default to money leaving this account; true when the money comes in.
     var transferIncoming = false
@@ -50,6 +51,7 @@ struct EntryDraft {
         businessPercent = e.businessPercent
         vehicleID = e.vehicle?.persistentModelID
         vehicleExpense = e.vehicleExpense
+        tags = e.tags
         transferAccountID = e.transferAccount?.persistentModelID
         transferIncoming = e.isTransfer && e.amountCents > 0
     }
@@ -91,6 +93,7 @@ struct EntryStore {
         e.businessPercent = draft.businessPercent
         e.vehicle = draft.vehicleID.flatMap { context.model(for: $0) as? Vehicle }
         e.vehicleExpense = e.vehicle == nil ? nil : (draft.vehicleExpense ?? .other)
+        e.tags = draft.tags
 
         let target = draft.kind == .transfer ? draft.transferAccountID.flatMap { id in lookupAccount(id) } : nil
         if let target {

@@ -14,6 +14,7 @@ struct ProfitLossView: View {
     @State private var custom = false
     @State private var from = Day.startOfYear(Day.today)
     @State private var to = Day.today
+    @State private var tagFilter = TagFilter()
     @State private var data: PL?
 
     struct PL {
@@ -26,7 +27,12 @@ struct ProfitLossView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PeriodPicker(year: $year, custom: $custom, from: $from, to: $to).padding(12)
+            HStack(spacing: 12) {
+                PeriodPicker(year: $year, custom: $custom, from: $from, to: $to)
+                TagFilterButton(filter: $tagFilter)
+                Spacer()
+            }
+            .padding(12)
             Divider()
             if let data {
                 HStack(alignment: .top, spacing: 0) {
@@ -60,7 +66,7 @@ struct ProfitLossView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: "\(index.version)|\(year)|\(custom)|\(from)|\(to)") { data = build() }
+        .task(id: "\(business.uuid)|\(index.version)|\(year)|\(custom)|\(from)|\(to)|\(tagFilter.hashValue)") { data = build() }
     }
 
     private func row(_ name: String, _ cents: Int) -> some View {
@@ -71,11 +77,28 @@ struct ProfitLossView: View {
         let range = PeriodPicker.range(year: year, custom: custom, from: from, to: to)
         let lower = range.lowerBound, upper = range.upperBound
         let entries = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.date >= lower && $0.date <= upper }))) ?? []
+        let purchases = (try? context.fetch(FetchDescriptor<Purchase>())) ?? []
         let bid = business.persistentModelID
+        let buuid = business.uuid
+
+        var entryByUUID: [UUID: Entry] = [:]
+        for e in entries where !e.isSplitLine { entryByUUID[e.uuid] = e }
+        let missingLinkedUUIDs = Set(purchases.compactMap(\.entryUUID)).subtracting(entryByUUID.keys)
+        for uuid in missingLinkedUUIDs {
+            if let e = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.uuid == uuid })))?.first {
+                entryByUUID[uuid] = e
+            }
+        }
+        let replacedEntryUUIDs = Set(purchases.compactMap { $0.hasReviewedItems ? $0.entryUUID : nil })
+
         var income: [String: Int] = [:], expense: [String: Int] = [:]
         var months: [Date: (Int, Int)] = [:]
         for e in entries {
             guard !e.isVoid, !e.isSplit, !e.isTransfer, e.effectiveBusiness?.persistentModelID == bid else { continue }
+            let root = e.splitParent ?? e
+            if replacedEntryUUIDs.contains(root.uuid) { continue }
+            let effectiveTags = e.tags.isEmpty && e.splitParent != nil ? root.tags : e.tags
+            guard tagFilter.matches(effectiveTags) else { continue }
             let portion = Int((Double(e.amountCents) * Double(e.businessPercent) / 100).rounded())
             let name = e.vehicle.map { "Vehicle: \($0.name)" } ?? e.category?.fullName ?? "(no category)"
             let m = Day.startOfMonth(e.date)
@@ -87,9 +110,29 @@ struct ProfitLossView: View {
                 months[m, default: (0, 0)].1 += -portion
             }
         }
-        // Depreciation isn't a transaction; it comes from the asset list.
-        let depreciation = Asset.all(for: business, in: context).reduce(0) { $0 + $1.depreciationCents(in: range) }
-        if depreciation != 0 { expense["Depreciation (asset list)"] = depreciation }
+        // Itemized PurchaseItems (using linked charge date when linked, else purchase.chargeDate).
+        for p in purchases {
+            let linked = p.entryUUID.flatMap { entryByUUID[$0] }
+            if let linked, linked.isVoid { continue }
+            let effectiveDate = linked?.date ?? p.chargeDate
+            guard range.contains(effectiveDate) else { continue }
+            let m = Day.startOfMonth(effectiveDate)
+            for item in p.sortedItems {
+                guard !item.isHidden, !item.returned, item.businessUUID == buuid else { continue }
+                guard item.taxLine != .capitalPurchase && item.taxLine != .notDeductible else { continue }
+                guard tagFilter.matches(item.tags) else { continue }
+                let pct = max(0, min(100, item.businessPercent))
+                let portion = Int((Double(item.amountCents) * Double(pct) / 100).rounded())
+                let name = item.taxLine?.title ?? (item.department.isEmpty ? "Itemized Purchases" : item.department)
+                expense[name, default: 0] += portion
+                months[m, default: (0, 0)].1 += portion
+            }
+        }
+        // Depreciation isn't a transaction; it comes from the asset list (omitted when filtering by tags).
+        if !tagFilter.isActive {
+            let depreciation = Asset.all(for: business, in: context).reduce(0) { $0 + $1.depreciationCents(in: range) }
+            if depreciation != 0 { expense["Depreciation (asset list)"] = depreciation }
+        }
         var pl = PL()
         pl.income = income.map { ($0.key, $0.value) }.sorted { $0.cents > $1.cents }
         pl.expense = expense.map { ($0.key, $0.value) }.sorted { $0.cents > $1.cents }

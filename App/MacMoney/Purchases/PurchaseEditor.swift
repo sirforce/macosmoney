@@ -2,15 +2,16 @@ import SwiftUI
 import SwiftData
 
 /// What to open the purchase editor with: an existing purchase, or a new one, optionally started
-/// from the charge that paid for it.
+/// from the charge that paid for it or from a specific business's Purchases tab.
 struct PurchaseEditRequest: Identifiable {
     let id = UUID()
     var purchase: Purchase?
     var charge: Entry?
+    var defaultBusinessUUID: UUID?
 }
 
 /// Enter or edit a purchase by hand: a receipt from a music store, a camera shop, anywhere.
-/// Items can be marked business or personal as they're entered.
+/// Items can be assigned to any business (or personal) and tagged as they're entered.
 struct PurchaseEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -24,7 +25,8 @@ struct PurchaseEditor: View {
         var item: PurchaseItem?
         var name = ""
         var amount = ""
-        var tag: PurchaseItem.Tag = .untagged
+        var assignment: PurchaseItem.Assignment = .untagged
+        var tags: Set<UUID> = []
         var cents: Int? { Cents.parse(amount).map(abs) }
         var isBlank: Bool { name.trimmingCharacters(in: .whitespaces).isEmpty && amount.trimmingCharacters(in: .whitespaces).isEmpty }
     }
@@ -39,9 +41,8 @@ struct PurchaseEditor: View {
     @State private var candidates: [Entry] = []
     @State private var error: String?
     @State private var confirmDelete = false
+    @State private var editingTagsForLine: UUID?
 
-    @Query(sort: \AppSettings.created) private var settingsRecords: [AppSettings]
-    private var business: Business? { PurchaseSettings.defaultBusiness(in: businesses, settings: settingsRecords.first) }
     private var isNew: Bool { request.purchase == nil }
     private var totalCents: Int { lines.compactMap(\.cents).reduce(0, +) }
     private var charge: Entry? { candidates.first { $0.uuid == chargeUUID } }
@@ -50,6 +51,11 @@ struct PurchaseEditor: View {
     private var knownVendors: [String] {
         let counts = Dictionary(allPurchases.map { ($0.vendor, 1) }, uniquingKeysWith: +)
         return counts.keys.filter { !$0.isEmpty }.sorted { (counts[$0]!, $1) > (counts[$1]!, $0) }.prefix(15).map { $0 }
+    }
+
+    private func pickerBusinesses(including assignment: PurchaseItem.Assignment) -> [Business] {
+        let currentID: UUID? = if case .business(let id) = assignment { id } else { nil }
+        return businesses.filter { $0.isActive || $0.uuid == currentID }
     }
 
     var body: some View {
@@ -75,14 +81,18 @@ struct PurchaseEditor: View {
                 Section {
                     ForEach($lines) { $line in lineRow($line) }
                     HStack {
-                        Button { lines.append(Line()) } label: { Label("Add Item", systemImage: "plus") }
+                        Button {
+                            var line = Line()
+                            if let id = request.defaultBusinessUUID { line.assignment = .business(id) }
+                            lines.append(line)
+                        } label: { Label("Add Item", systemImage: "plus") }
                         Spacer()
                         Text("Total \(Cents.string(totalCents))").monospacedDigit().bold()
                     }
                 } header: {
                     Text("Items")
                 } footer: {
-                    Text("Enter what each item cost, including its share of tax if you like. Mark items for the business now or later.")
+                    Text("Enter what each item cost, including its share of tax if you like. Assign each item to a business or personal and add tags now or later.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("Paid with") {
@@ -112,7 +122,7 @@ struct PurchaseEditor: View {
             }
         }
         .padding(20)
-        .frame(width: 640, height: 620)
+        .frame(width: 700, height: 640)
         .onAppear(perform: load)
         .onChange(of: date) { refreshCandidates() }
         .confirmationDialog("Delete this purchase?", isPresented: $confirmDelete) {
@@ -124,17 +134,48 @@ struct PurchaseEditor: View {
     }
 
     private func lineRow(_ line: Binding<Line>) -> some View {
-        HStack(spacing: 8) {
+        let lineID = line.wrappedValue.id
+        let tagCount = line.wrappedValue.tags.count
+        return HStack(spacing: 8) {
             TextField("Item", text: line.name, prompt: Text("What you bought")).labelsHidden()
             TextField("Amount", text: line.amount, prompt: Text("0.00")).labelsHidden()
-                .monospacedDigit().multilineTextAlignment(.trailing).frame(width: 90)
-            Picker("For", selection: line.tag) {
-                Text("—").tag(PurchaseItem.Tag.untagged)
-                Text(business?.name ?? "Business").tag(PurchaseItem.Tag.business)
-                Text("Personal").tag(PurchaseItem.Tag.personal)
+                .monospacedDigit().multilineTextAlignment(.trailing).frame(width: 88)
+            Picker("For", selection: line.assignment) {
+                Text("—").tag(PurchaseItem.Assignment.untagged)
+                Text("Personal").tag(PurchaseItem.Assignment.personal)
+                let choices = pickerBusinesses(including: line.wrappedValue.assignment)
+                if !choices.isEmpty {
+                    Divider()
+                    ForEach(choices) { b in
+                        Text(b.isActive ? b.name : "\(b.name) (inactive)")
+                            .tag(PurchaseItem.Assignment.business(b.uuid))
+                    }
+                }
             }
-            .labelsHidden().frame(width: 130)
-            Button { lines.removeAll { $0.id == line.wrappedValue.id }; if lines.isEmpty { lines = [Line()] } } label: {
+            .labelsHidden().frame(width: 155)
+            Button {
+                editingTagsForLine = (editingTagsForLine == lineID) ? nil : lineID
+            } label: {
+                HStack(spacing: 3) {
+                    Image(systemName: tagCount > 0 ? "tag.fill" : "tag")
+                    if tagCount > 0 { Text("\(tagCount)").font(.caption2).monospacedDigit() }
+                }
+                .foregroundStyle(tagCount > 0 ? Color.accentColor : .secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("Edit tags for this item")
+            .popover(isPresented: Binding(get: { editingTagsForLine == lineID }, set: { if !$0 { editingTagsForLine = nil } })) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tags").font(.headline)
+                    TagTokenEditor(tags: line.tags)
+                }
+                .padding(12)
+                .frame(width: 260)
+            }
+            Button {
+                lines.removeAll { $0.id == lineID }
+                if lines.isEmpty { lines = [Line()] }
+            } label: {
                 Image(systemName: "minus.circle")
             }
             .buttonStyle(.borderless)
@@ -171,13 +212,19 @@ struct PurchaseEditor: View {
             notes = p.notes
             link = p.link
             chargeUUID = p.entryUUID
-            lines = p.sortedItems.map { Line(item: $0, name: $0.name, amount: Cents.plain($0.amountCents), tag: $0.tag) }
+            lines = p.sortedItems.map { Line(item: $0, name: $0.name, amount: Cents.plain($0.amountCents), assignment: $0.assignment, tags: $0.tags) }
             if lines.isEmpty { lines = [Line()] }
         } else if let e = request.charge {
             vendor = e.payee?.name ?? ""
             date = e.date
             chargeUUID = e.uuid
-            lines = [Line(amount: Cents.plain(-e.amountCents))]
+            var initial = Line(amount: Cents.plain(-e.amountCents))
+            if let b = e.effectiveBusiness { initial.assignment = .business(b.uuid) }
+            else if e.isPersonal { initial.assignment = .personal }
+            initial.tags = e.tags
+            lines = [initial]
+        } else if let id = request.defaultBusinessUUID {
+            lines = [Line(assignment: .business(id))]
         }
         refreshCandidates()
     }
@@ -229,17 +276,10 @@ struct PurchaseEditor: View {
             item.name = line.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Item \(n + 1)" : line.name.trimmingCharacters(in: .whitespaces)
             item.amountCents = line.cents ?? 0
             item.created = p.created.addingTimeInterval(Double(n))   // keeps the entered order
-            switch line.tag {
-            case .business:
-                item.businessUUID = item.businessUUID ?? business?.uuid
-                item.isPersonal = false
-                if item.taxLine == nil { item.taxLine = PurchaseRules.suggestedLine(for: item) }
-            case .personal:
-                item.businessUUID = nil
-                item.isPersonal = true
-            case .untagged:
-                item.businessUUID = nil
-                item.isPersonal = false
+            item.assignment = line.assignment
+            item.tags = line.tags
+            if case .business = line.assignment, item.taxLine == nil {
+                item.taxLine = PurchaseRules.suggestedLine(for: item)
             }
         }
         do {

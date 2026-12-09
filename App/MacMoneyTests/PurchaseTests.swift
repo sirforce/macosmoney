@@ -132,6 +132,14 @@ final class PurchaseTests: XCTestCase {
         a.businessUUID = UUID(); b.isPersonal = true
         XCTAssertEqual(p.review, .mixed)
         XCTAssertFalse(PurchaseSettings.needsReview(p, from: from))
+        XCTAssertFalse(PurchaseSettings.itemNeedsReview(a, in: p, from: from))
+        XCTAssertFalse(PurchaseSettings.itemNeedsReview(b, in: p, from: from))
+        // When only one item in a multi-item order is marked personal, only the remaining untagged item needs review.
+        a.assignment = .untagged
+        XCTAssertTrue(PurchaseSettings.needsReview(p, from: from))
+        XCTAssertTrue(PurchaseSettings.itemNeedsReview(a, in: p, from: from))
+        XCTAssertFalse(PurchaseSettings.itemNeedsReview(b, in: p, from: from), "personal item must leave Needs review even if sibling is still unreviewed")
+        a.businessUUID = UUID()
         a.businessPercent = 50
         XCTAssertEqual(p.businessCents, 150_000)
 

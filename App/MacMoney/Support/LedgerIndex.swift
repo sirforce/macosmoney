@@ -29,6 +29,7 @@ struct EntryRow: Identifiable {
     let isReadOnly: Bool
     /// Business this entry counts toward ("" = personal), and whether it comes from the account.
     let business: String
+    let businessUUID: UUID?
     let businessFromAccount: Bool
     let isPersonal: Bool
     /// Effective Schedule C line code ("" = none) and whether it was set on the entry itself.
@@ -37,6 +38,9 @@ struct EntryRow: Identifiable {
     let businessPercent: Int
     let vehicle: String
     let isTransfer: Bool
+    /// Custom tags attached directly to this entry.
+    let tagIDs: Set<UUID>
+    let tagNames: [String]
     /// The bank's own description, for entries imported from a bank download.
     let bankDescription: String
     /// Lowercased payee/memo/number/category/amount for substring search.
@@ -47,7 +51,7 @@ struct EntryRow: Identifiable {
     func matches(_ query: String) -> Bool { query.isEmpty || haystack.contains(query) }
 }
 
-typealias AccountInfo = (name: String, readOnly: Bool, business: String)
+typealias AccountInfo = (name: String, readOnly: Bool, business: String, businessUUID: UUID?)
 
 struct AccountTotals {
     var current = 0
@@ -66,6 +70,7 @@ final class LedgerIndex {
     private(set) var payeeNames: [String] = []
     private(set) var categoryNames: [String] = []
     private(set) var payeeUsage: [PersistentIdentifier: (count: Int, last: Date)] = [:]
+    private(set) var tagInfo: [UUID: (name: String, color: TagColor)] = [:]
 
     @ObservationIgnored private var observer: NSObjectProtocol?
     /// The context being watched. Kept here so the save observer reads it on the main actor
@@ -118,6 +123,7 @@ final class LedgerIndex {
         guard all.count < 500 else { return false }
         var entryIDs = Set<PersistentIdentifier>()
         var accountsChanged = false
+        var reportDataChanged = false
         for id in all {
             switch id.entityName {
             case "Entry": entryIDs.insert(id)
@@ -126,12 +132,18 @@ final class LedgerIndex {
                 payeeName[id] = p.name
                 if p.isHidden { hiddenPayees.insert(id) } else { hiddenPayees.remove(id) }
             case "Account": accountsChanged = true
-            case "Bill", "ImportRecord", "MileageEntry", "ReportPreset", "Scenario", "ScenarioItem", "BankRecord", "BankImportBatch", "Purchase", "PurchaseItem", "PurchaseFile", "AppSettings", "Asset": continue
+            case "Purchase", "PurchaseItem", "PurchaseFile", "Asset", "MileageEntry", "Vehicle", "PayeeRule":
+                reportDataChanged = true
+            case "Bill", "ImportRecord", "ReportPreset", "Scenario", "ScenarioItem", "BankRecord", "BankImportBatch", "AppSettings": continue
             default: return false
             }
         }
         // Account renames / closing change every row's display; rebuild in that case.
         if accountsChanged { return false }
+        if entryIDs.isEmpty {
+            if reportDataChanged { version += 1 }
+            return true
+        }
 
         var kept = rows.filter { !entryIDs.contains($0.id) }
         var accountInfo: [PersistentIdentifier: AccountInfo] = [:]
@@ -163,21 +175,24 @@ final class LedgerIndex {
         }
         payeeNames = payees.filter { !$0.isHidden }.map(\.name)
             .sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        let tags = (try? context.fetch(FetchDescriptor<Tag>())) ?? []
+        tagInfo = Dictionary(tags.map { ($0.uuid, ($0.name, $0.color)) }, uniquingKeysWith: { a, _ in a })
     }
 
     private func makeRow(_ e: Entry, splitCount: Int?, accountInfo: inout [PersistentIdentifier: AccountInfo]) -> EntryRow {
         let account = e.account
         let aid = account?.persistentModelID
-        var info: AccountInfo = ("", false, "")
+        var info: AccountInfo = ("", false, "", nil)
         if let aid, let account {
             if let cached = accountInfo[aid] { info = cached } else {
-                info = (account.name, account.isReadOnly, account.business?.name ?? "")
+                info = (account.name, account.isReadOnly, account.business?.name ?? "", account.business?.uuid)
                 accountInfo[aid] = info
             }
         }
         let vehicle = e.vehicle
-        let ownBusiness = e.business?.name ?? vehicle?.business?.name
-        let business = e.isPersonal ? "" : (ownBusiness ?? info.business)
+        let ownBusiness = e.business ?? vehicle?.business
+        let business = e.isPersonal ? "" : (ownBusiness?.name ?? info.business)
+        let businessUUID = e.isPersonal ? nil : (ownBusiness?.uuid ?? info.businessUUID)
         let line = e.taxLine ?? e.category?.scheduleCLine.flatMap(TaxLine.init)
         let category: String
         if let other = e.transferAccount {
@@ -191,6 +206,9 @@ final class LedgerIndex {
         let payee = pid.flatMap { payeeName[$0] } ?? ""
         let memo = e.memo ?? ""
         let number = e.number ?? ""
+        let tagIDs = e.tags
+        let tagNames = tagIDs.compactMap { tagInfo[$0]?.name }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         let order: Int
         if let m = e.moneyId { order = m } else { nextOrder += 1; order = nextOrder }
         return EntryRow(
@@ -198,11 +216,12 @@ final class LedgerIndex {
             number: number, payee: payee, category: category, memo: memo,
             amount: e.amountCents, effect: e.isVoid ? 0 : e.amountCents, status: e.status, isVoid: e.isVoid,
             isFlagged: e.isFlagged, flagNote: e.flagNote ?? "", flagDate: e.flagDate, isReadOnly: info.readOnly,
-            business: business, businessFromAccount: ownBusiness == nil && !business.isEmpty, isPersonal: e.isPersonal,
+            business: business, businessUUID: businessUUID, businessFromAccount: ownBusiness == nil && !business.isEmpty, isPersonal: e.isPersonal,
             taxLine: vehicle != nil ? "9" : (line?.rawValue ?? ""), taxLineExplicit: e.taxLine != nil,
             businessPercent: e.businessPercent, vehicle: vehicle?.name ?? "", isTransfer: e.transferAccount != nil,
+            tagIDs: tagIDs, tagNames: tagNames,
             bankDescription: e.bankDescription ?? "",
-            haystack: "\(payee)\u{1}\(memo)\u{1}\(number)\u{1}\(category)\u{1}\(Cents.plain(e.amountCents))\u{1}\(e.flagNote ?? "")\u{1}\(e.bankDescription ?? "")".lowercased(),
+            haystack: "\(payee)\u{1}\(memo)\u{1}\(number)\u{1}\(category)\u{1}\(Cents.plain(e.amountCents))\u{1}\(e.flagNote ?? "")\u{1}\(e.bankDescription ?? "")\u{1}\(tagNames.joined(separator: " "))".lowercased(),
             order: order)
     }
 

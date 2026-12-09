@@ -1,11 +1,16 @@
 import Foundation
 import SwiftData
 
-/// Builds Schedule C figures for one business over a date range, from every account.
+/// Builds Schedule C figures for one business over a date range, from every account and from
+/// itemized `PurchaseItem`s.
 ///
 /// Amounts are reported as positive numbers for both income and expenses (refunds to an expense
 /// line reduce it). Transfers between accounts are never income or expense and are skipped unless
 /// a tax line was set on them explicitly.
+///
+/// When a `Purchase` is linked to a register `Entry` and has at least one reviewed item, its
+/// itemized `PurchaseItem`s replace that linked charge in Schedule C so there is no double-counting,
+/// and the items use the linked charge's date. Unlinked purchases use `purchase.chargeDate`.
 struct ScheduleCReport {
     struct Item: Identifiable {
         let id: PersistentIdentifier
@@ -18,6 +23,20 @@ struct ScheduleCReport {
         let cents: Int
         let percent: Int
         let vehicle: String?
+        let tags: [String]
+        let receiptFiles: [String]
+        let isPurchaseItem: Bool
+        let purchaseUUID: UUID?
+    }
+
+    struct UnreviewedPurchase: Identifiable {
+        let id: UUID
+        let date: Date
+        let vendor: String
+        let orderNumber: String
+        let account: String
+        let itemCount: Int
+        let cents: Int
     }
 
     struct LineTotal: Identifiable {
@@ -63,7 +82,9 @@ struct ScheduleCReport {
     }
 
     let business: String
+    let businessUUID: UUID
     let range: ClosedRange<Date>
+    let tagFilter: TagFilter
     var lines: [TaxLine: LineTotal] = [:]
     var vehicles: [VehicleSummary] = []
     /// Depreciation from the asset list for the tax years this report covers (line 13).
@@ -77,8 +98,10 @@ struct ScheduleCReport {
     }
     var assets: [AssetLine] = []
     var assetDepreciationCents: Int { assets.reduce(0) { $0 + $1.cents } }
-    /// Business transactions whose category has no Schedule C line yet.
+    /// Business transactions or purchase items with no Schedule C line yet.
     var needsLine: [Item] = []
+    /// Linked purchases on business accounts whose items haven't been reviewed yet.
+    var unreviewedPurchases: [UnreviewedPurchase] = []
 
     func cents(_ line: TaxLine) -> Int {
         let base = lines[line]?.deductibleCents ?? 0
@@ -105,49 +128,95 @@ struct ScheduleCReport {
     }
 
     @MainActor
-    init(business: Business, range: ClosedRange<Date>, context: ModelContext) {
+    init(business: Business, range: ClosedRange<Date>, context: ModelContext, tagFilter: TagFilter = TagFilter()) {
         self.business = business.name
+        self.businessUUID = business.uuid
         self.range = range
+        self.tagFilter = tagFilter
         let lower = range.lowerBound, upper = range.upperBound
         let entries = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.date >= lower && $0.date <= upper }))) ?? []
+        let purchases = (try? context.fetch(FetchDescriptor<Purchase>())) ?? []
+        let allTags = (try? context.fetch(FetchDescriptor<Tag>())) ?? []
+        let tagLookup = TagStore.lookup(allTags)
         let bid = business.persistentModelID
+        let buuid = business.uuid
         let rates = MileageRates.all(AppSettings.current(in: context))
 
-        var vehicles: [PersistentIdentifier: VehicleSummary] = [:]
-        for v in business.vehicles ?? [] {
-            var s = VehicleSummary(id: v.persistentModelID, name: v.name, usesStandardRate: v.usesStandardRate, placedInService: v.placedInService)
-            var missing = Set<Int>()
-            for t in v.trips ?? [] where range.contains(t.date) {
-                switch t.kind {
-                case .business:
-                    s.businessTenths += t.tenthMiles
-                    let year = Day.year(of: t.date)
-                    if let rate = rates[year] {
-                        s.standardMileageCents += Int((Double(t.tenthMiles) / 10 * rate).rounded())
-                    } else {
-                        missing.insert(year)
-                    }
-                case .commuting: s.commutingTenths += t.tenthMiles
-                case .personal: s.personalTenths += t.tenthMiles
+        // Resolve linked register entries for purchases (including charges just across the date boundary).
+        var entryByUUID: [UUID: Entry] = [:]
+        for e in entries where !e.isSplitLine { entryByUUID[e.uuid] = e }
+        let missingLinkedUUIDs = Set(purchases.compactMap(\.entryUUID)).subtracting(entryByUUID.keys)
+        if !missingLinkedUUIDs.isEmpty {
+            for uuid in missingLinkedUUIDs {
+                if let e = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.uuid == uuid })))?.first {
+                    entryByUUID[uuid] = e
                 }
             }
-            s.missingRateYears = missing.sorted()
-            let years = Set([Day.year(of: lower), Day.year(of: upper)])
-            if years.count == 1, let y = years.first, let total = v.yearTotals[String(y)] { s.odometerTotalMiles = total }
-            vehicles[v.persistentModelID] = s
+        }
+
+        // Any linked purchase with at least one reviewed item replaces its register charge.
+        var replacedEntryUUIDs = Set<UUID>()
+        for p in purchases {
+            guard let entryID = p.entryUUID else { continue }
+            if p.hasReviewedItems {
+                replacedEntryUUIDs.insert(entryID)
+            } else if p.hasUnreviewedItems,
+                      let e = entryByUUID[entryID],
+                      !e.isVoid,
+                      range.contains(e.date),
+                      e.effectiveBusiness?.persistentModelID == bid,
+                      tagFilter.matches(e.tags) {
+                let visibleCount = (p.items ?? []).filter { !$0.isHidden }.count
+                unreviewedPurchases.append(UnreviewedPurchase(
+                    id: p.uuid, date: e.date, vendor: p.vendor, orderNumber: p.orderNumber,
+                    account: e.account?.name ?? "", itemCount: visibleCount, cents: abs(e.amountCents)))
+            }
+        }
+        unreviewedPurchases.sort { $0.date < $1.date }
+
+        var vehicles: [PersistentIdentifier: VehicleSummary] = [:]
+        if !tagFilter.isActive {
+            for v in business.vehicles ?? [] {
+                var s = VehicleSummary(id: v.persistentModelID, name: v.name, usesStandardRate: v.usesStandardRate, placedInService: v.placedInService)
+                var missing = Set<Int>()
+                for t in v.trips ?? [] where range.contains(t.date) {
+                    switch t.kind {
+                    case .business:
+                        s.businessTenths += t.tenthMiles
+                        let year = Day.year(of: t.date)
+                        if let rate = rates[year] {
+                            s.standardMileageCents += Int((Double(t.tenthMiles) / 10 * rate).rounded())
+                        } else {
+                            missing.insert(year)
+                        }
+                    case .commuting: s.commutingTenths += t.tenthMiles
+                    case .personal: s.personalTenths += t.tenthMiles
+                    }
+                }
+                s.missingRateYears = missing.sorted()
+                let years = Set([Day.year(of: lower), Day.year(of: upper)])
+                if years.count == 1, let y = years.first, let total = v.yearTotals[String(y)] { s.odometerTotalMiles = total }
+                vehicles[v.persistentModelID] = s
+            }
         }
 
         for e in entries {
             guard !e.isVoid, !e.isSplit, e.effectiveBusiness?.persistentModelID == bid else { continue }
+            let root = e.splitParent ?? e
+            if replacedEntryUUIDs.contains(root.uuid) { continue }
             let explicitLine = e.taxLine
             if e.isTransfer && explicitLine == nil { continue }
+            let effectiveTags = e.tags.isEmpty && e.splitParent != nil ? root.tags : e.tags
+            if !tagFilter.matches(effectiveTags) { continue }
+
             let pct = max(0, min(100, e.businessPercent))
             let portion = Int((Double(e.amountCents) * Double(pct) / 100).rounded())
-            let root = e.splitParent ?? e
+            let tagNames = TagCodec.sortedNames(for: effectiveTags, lookup: tagLookup)
 
             func item(_ cents: Int) -> Item {
                 Item(id: e.persistentModelID, date: e.date, account: root.account?.name ?? "", payee: root.payee?.name ?? "",
-                     category: e.category?.fullName ?? "", memo: e.memo ?? root.memo ?? "", cents: cents, percent: pct, vehicle: e.vehicle?.name)
+                     category: e.category?.fullName ?? "", memo: e.memo ?? root.memo ?? "", cents: cents, percent: pct,
+                     vehicle: e.vehicle?.name, tags: tagNames, receiptFiles: [], isPurchaseItem: false, purchaseUUID: nil)
             }
 
             // Vehicle costs feed the vehicle worksheet (line 9 / 20a) instead of a category line.
@@ -169,11 +238,46 @@ struct ScheduleCReport {
             lines[line, default: LineTotal(line: line, cents: 0, items: [])].cents += cents
             lines[line]?.items.append(item(cents))
         }
+
+        // Itemized PurchaseItems for this business (using linked charge date when linked, else purchase.chargeDate).
+        for p in purchases {
+            let linked = p.entryUUID.flatMap { entryByUUID[$0] }
+            if let linked, linked.isVoid { continue }
+            let effectiveDate = linked?.date ?? p.chargeDate
+            guard range.contains(effectiveDate) else { continue }
+            let accountLabel = linked?.account?.name ?? "Unlinked purchase"
+            for pi in p.sortedItems {
+                guard !pi.isHidden, !pi.returned, pi.businessUUID == buuid else { continue }
+                guard tagFilter.matches(pi.tags) else { continue }
+                let pct = max(0, min(100, pi.businessPercent))
+                let portion = Int((Double(pi.amountCents) * Double(pct) / 100).rounded())
+                let tagNames = TagCodec.sortedNames(for: pi.tags, lookup: tagLookup)
+                let memoParts = [pi.purpose, pi.notes].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                let receiptNames = (pi.files ?? []).map(\.name).sorted()
+                let reportItem = Item(
+                    id: pi.persistentModelID, date: effectiveDate, account: accountLabel,
+                    payee: p.vendor, category: pi.shortName, memo: memoParts.joined(separator: " · "),
+                    cents: portion, percent: pct, vehicle: nil, tags: tagNames, receiptFiles: receiptNames,
+                    isPurchaseItem: true, purchaseUUID: p.uuid)
+                guard let line = pi.taxLine else {
+                    needsLine.append(reportItem)
+                    continue
+                }
+                lines[line, default: LineTotal(line: line, cents: 0, items: [])].cents += portion
+                lines[line]?.items.append(reportItem)
+            }
+        }
+
+        for line in lines.keys {
+            lines[line]?.items.sort { $0.date < $1.date }
+        }
         self.vehicles = vehicles.values.sorted { $0.name < $1.name }
-        assets = Asset.all(for: business, in: context).compactMap { a in
-            let cents = a.depreciationCents(in: range)
-            return cents == 0 ? nil : AssetLine(id: a.persistentModelID, name: a.name, placedInService: a.placedInService,
-                                                costCents: a.costCents, method: a.method, cents: cents)
+        if !tagFilter.isActive {
+            assets = Asset.all(for: business, in: context).compactMap { a in
+                let cents = a.depreciationCents(in: range)
+                return cents == 0 ? nil : AssetLine(id: a.persistentModelID, name: a.name, placedInService: a.placedInService,
+                                                    costCents: a.costCents, method: a.method, cents: cents)
+            }
         }
         needsLine.sort { $0.date < $1.date }
     }
@@ -206,19 +310,19 @@ struct ScheduleCReport {
             }
         }
         out.append("")
-        out.append(CSV.row(["Detail: Line", "Date", "Account", "Payee", "Category", "Memo", "Business %", "Amount"]))
+        out.append(CSV.row(["Detail: Line", "Date", "Account", "Payee", "Category / Item", "Memo", "Tags", "Business %", "Amount"]))
         for line in TaxLine.allCases {
             for i in lines[line]?.items ?? [] {
-                out.append(CSV.row([line.rawValue, Day.string(i.date), i.account, i.payee, i.category, i.memo, "\(i.percent)", "\(Cents.decimal(i.cents))"]))
+                out.append(CSV.row([line.rawValue, Day.string(i.date), i.account, i.payee, i.category, i.memo, i.tags.joined(separator: ", "), "\(i.percent)", "\(Cents.decimal(i.cents))"]))
             }
         }
         for v in vehicles {
             for i in v.items {
-                out.append(CSV.row(["9 (\(v.name))", Day.string(i.date), i.account, i.payee, i.category, i.memo, "\(i.percent)", "\(Cents.decimal(i.cents))"]))
+                out.append(CSV.row(["9 (\(v.name))", Day.string(i.date), i.account, i.payee, i.category, i.memo, i.tags.joined(separator: ", "), "\(i.percent)", "\(Cents.decimal(i.cents))"]))
             }
         }
         for i in needsLine {
-            out.append(CSV.row(["NEEDS LINE", Day.string(i.date), i.account, i.payee, i.category, i.memo, "\(i.percent)", "\(Cents.decimal(i.cents))"]))
+            out.append(CSV.row(["NEEDS LINE", Day.string(i.date), i.account, i.payee, i.category, i.memo, i.tags.joined(separator: ", "), "\(i.percent)", "\(Cents.decimal(i.cents))"]))
         }
         return out.joined(separator: "\n") + "\n"
     }

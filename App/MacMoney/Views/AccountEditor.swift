@@ -36,7 +36,9 @@ struct AccountEditor: View {
                 TextField("Account number", text: $number)
                 Picker("Business", selection: $business) {
                     Text("Personal (none)").tag(Business?.none)
-                    ForEach(businesses) { Text($0.name).tag(Optional($0)) }
+                    ForEach(businesses.filter { $0.isActive || $0.uuid == business?.uuid }) { b in
+                        Text(b.isActive ? b.name : "\(b.name) (inactive)").tag(Optional(b))
+                    }
                 }
                 .help("Transactions in a business account count toward that business's Schedule C unless marked personal")
                 TextField("Notes", text: $notes, axis: .vertical).lineLimit(1...4)

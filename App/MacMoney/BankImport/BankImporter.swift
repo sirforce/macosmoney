@@ -116,6 +116,7 @@ struct BankImporter {
         }
 
         var dates: [Date] = []
+        var importedEntries: [Entry] = []
         for plan in plans {
             for (row, fp) in plan.newRows {
                 let e = Entry(account: account, date: row.date, amountCents: row.amountCents)
@@ -127,6 +128,7 @@ struct BankImporter {
                 e.dateCleared = row.date
                 record(row, fp, entry: e, matched: false)
                 dates.append(row.date)
+                importedEntries.append(e)
             }
             for (row, fp, entry) in plan.matches {
                 if entry.status == .uncleared { entry.status = .cleared; entry.dateCleared = row.date }
@@ -139,6 +141,7 @@ struct BankImporter {
             batch.skipped += plan.duplicates
             remember(plan.statement.hints, on: account)
         }
+        PayeeRuleEngine.applyEnabledRules(to: importedEntries, in: context)
         batch.firstDate = dates.min()
         batch.lastDate = dates.max()
 

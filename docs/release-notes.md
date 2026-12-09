@@ -2,6 +2,15 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.13.0
+
+- **Tags & Tag Management:** Create colored tags with optional notes and attach multiple tags to both purchase items and register transactions. Manage, sort, rename, recolor, merge, and delete tags from the new **Tags** sidebar page (with deduplicated totals across linked purchases and charges), or create and toggle tags on the fly from detail panels, right-click menus, the **`T`** shortcut, and multi-tag filters (Match Any / Match All / Untagged).
+- **Multi-Business Purchases & Schedule C Roll-Up:** Assign or reassign individual purchase items directly to any active business (different items in the same order can go to different businesses or personal), mark older businesses **Inactive** to hide them from pickers while preserving historical reports, and review each business's purchases in its own **Purchases** tab. Business-tagged purchase items now roll up automatically into **Schedule C**, **Profit & Loss**, and **All Businesses** using the linked charge date without double-counting linked card charges.
+- **Checking & Credit Card Multiselect, Bulk Actions, & Tax-Year Filters:** Shift-click or ⌘-click multiple rows in any account register, Find Transactions, or Payees to bulk-assign Business/Personal, Schedule C lines, Business %, Categories, Tags, or Cleared status—with full `⌘Z` undo. Filter registers by Business/Personal/Unreviewed/Missing Schedule C line, specific tax year, or custom date range, use **`B`**/**`P`**/**`T`** shortcuts, and export any filtered register to CSV.
+- **Payee Rules:** Save rules (exact or contains) for recurring vendors to auto-assign Business/Personal, Schedule C lines, and tags on bank import or on demand across unreviewed entries without overwriting already-reviewed transactions.
+- **Tax Prep Hub & Accountant Export Package:** New **Tax Prep** page under Business with per-account review progress, a **Schedule C Pre-Flight Audit** (missing lines, unreviewed items, $2,500+ capitalization checks, meals/travel purpose reminders, possible duplicates, unlinked purchases), a side-by-side **Category & Line Matrix**, one-click **NY / State Tax** starter tags, and an **Accountant Package** exporter that produces CSVs (including tags and receipt filenames) plus a printable PDF summary.
+- **Purchases Review & Backup Compatibility:** Items marked Personal or Business in multi-item orders now leave **Needs review** immediately. Backups include all tags, tag links, active/inactive business flags, and payee rules, and older `.macmoneybackup` files continue to restore cleanly into 0.13.0.
+
 ## 0.12.1
 
 Everything from 0.11.1 and 0.12 in one place:

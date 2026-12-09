@@ -208,6 +208,8 @@ final class Entry {
     var billUUID: UUID?
     /// The bank's own description, for entries imported from a bank download (kept for search).
     var bankDescription: String?
+    /// Custom tag UUIDs (newline-separated, optional so older backups migrate cleanly).
+    var tagUUIDs: String?
 
     init(account: Account?, date: Date, amountCents: Int) {
         self.account = account
@@ -241,6 +243,11 @@ final class Entry {
     var vehicleExpense: VehicleExpense? {
         get { vehicleExpenseRaw.flatMap(VehicleExpense.init) }
         set { vehicleExpenseRaw = newValue?.rawValue }
+    }
+
+    var tags: Set<UUID> {
+        get { TagCodec.decode(tagUUIDs) }
+        set { tagUUIDs = TagCodec.encode(newValue) }
     }
 
     /// The business this transaction counts toward: its own tag, its vehicle's business, its
@@ -341,7 +348,7 @@ enum Schema1 {
         Account.self, Category.self, Payee.self, Entry.self, Bill.self, ImportRecord.self,
         Business.self, Vehicle.self, MileageEntry.self, ReportPreset.self,
         Scenario.self, ScenarioItem.self, BankRecord.self, BankImportBatch.self,
-        Purchase.self, PurchaseItem.self, PurchaseFile.self, AppSettings.self, Asset.self,
+        Purchase.self, PurchaseItem.self, PurchaseFile.self, AppSettings.self, Asset.self, Tag.self, PayeeRule.self,
     ]
 }
 

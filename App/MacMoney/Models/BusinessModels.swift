@@ -139,6 +139,9 @@ final class Business {
     var name: String = ""
     var ein: String?
     var notes: String?
+    /// Inactive businesses stay out of assignment pickers while keeping historical reports.
+    /// Stored inverted (`isArchived = false`) so older backups without this column migrate as active.
+    var isArchived: Bool = false
 
     @Relationship(deleteRule: .nullify, inverse: \Account.business)
     var accounts: [Account]? = []
@@ -148,6 +151,32 @@ final class Business {
     var vehicles: [Vehicle]? = []
 
     init(name: String) { self.name = name }
+
+    var isActive: Bool {
+        get { !isArchived }
+        set { isArchived = !newValue }
+    }
+}
+
+extension Array where Element == Business {
+    var active: [Business] { filter(\.isActive) }
+    var archived: [Business] { filter(\.isArchived) }
+}
+
+@MainActor
+enum BusinessStore {
+    /// Deletes a business and clears any UUID references on purchase items, assets, and settings.
+    static func delete(_ business: Business, in context: ModelContext) {
+        let id = business.uuid
+        let items = (try? context.fetch(FetchDescriptor<PurchaseItem>(predicate: #Predicate { $0.businessUUID == id }))) ?? []
+        for item in items { item.businessUUID = nil }
+        let assets = (try? context.fetch(FetchDescriptor<Asset>(predicate: #Predicate { $0.businessUUID == id }))) ?? []
+        for asset in assets { asset.businessUUID = nil }
+        let settings = (try? context.fetch(FetchDescriptor<AppSettings>())) ?? []
+        for s in settings where s.purchasesBusinessUUID == id { s.purchasesBusinessUUID = nil }
+        context.delete(business)
+        try? context.save()
+    }
 }
 
 @Model

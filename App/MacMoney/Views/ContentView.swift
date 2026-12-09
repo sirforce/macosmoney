@@ -8,8 +8,10 @@ enum SidebarItem: Hashable {
     case bills
     case forecast
     case find
+    case tags
     case business(PersistentIdentifier)
     case allBusinesses
+    case taxPrep
     case purchases
 }
 
@@ -39,7 +41,9 @@ enum SidebarMemory {
         case .bills: "bills"
         case .forecast: "forecast"
         case .find: "find"
+        case .tags: "tags"
         case .allBusinesses: "allBusinesses"
+        case .taxPrep: "taxPrep"
         case .purchases: "purchases"
         case nil: nil
         }
@@ -55,7 +59,9 @@ enum SidebarMemory {
         case "bills": return .bills
         case "forecast": return .forecast
         case "find": return .find
+        case "tags": return .tags
         case "allBusinesses": return .allBusinesses
+        case "taxPrep": return .taxPrep
         case "purchases": return .purchases
         default: return nil
         }
@@ -64,6 +70,7 @@ enum SidebarMemory {
 
 struct ContentView: View {
     @Environment(\.modelContext) private var context
+    @Environment(LedgerIndex.self) private var index
     @Query(sort: \Account.name) private var accounts: [Account]
     @State private var selection: SidebarItem?
     @State private var showImport = false
@@ -75,6 +82,7 @@ struct ContentView: View {
     @State private var restoreTarget: RestoreTarget?
     @State private var backupFailure: String?
     @State private var showClosed = false
+    @State private var showInactiveBusinesses = false
     @State private var focusEntry: PersistentIdentifier?
     @Query(sort: \Business.name) private var businesses: [Business]
     @State private var editingAccount: Account?
@@ -87,6 +95,8 @@ struct ContentView: View {
     /// Purchase to show when Purchases opens (from a register), and an Amazon export to import.
     @State private var purchaseJump: UUID?
     @State private var pendingAmazon: URL?
+    @State private var taxPrepBusinessUUID: UUID?
+    @State private var registerJumpFilter: (account: PersistentIdentifier, filter: BusinessReviewFilter, year: Int?)?
     @Query private var allPurchases: [Purchase]
 
     private var openAccounts: [Account] { accounts.filter { !$0.isClosed }.inSidebarOrder }
@@ -115,6 +125,7 @@ struct ContentView: View {
                 }
                 Section("Lists") {
                     Label("Find Transactions", systemImage: "magnifyingglass").tag(SidebarItem.find)
+                    Label("Tags", systemImage: "tag").tag(SidebarItem.tags)
                     Label("Payees", systemImage: "person.2").tag(SidebarItem.payees)
                     Label("Deposit Sources", systemImage: "arrow.down.circle").tag(SidebarItem.depositSources)
                     Label("Bills & Deposits", systemImage: "calendar.badge.clock").tag(SidebarItem.bills)
@@ -128,11 +139,23 @@ struct ContentView: View {
                         .tag(SidebarItem.purchases)
                 }
                 Section("Business") {
-                    ForEach(businesses) { b in
+                    ForEach(businesses.active) { b in
                         Label(b.name, systemImage: "briefcase").tag(SidebarItem.business(b.persistentModelID))
+                    }
+                    if !businesses.archived.isEmpty {
+                        DisclosureGroup("Inactive Businesses", isExpanded: $showInactiveBusinesses) {
+                            ForEach(businesses.archived) { b in
+                                Label(b.name, systemImage: "briefcase")
+                                    .foregroundStyle(.secondary)
+                                    .tag(SidebarItem.business(b.persistentModelID))
+                            }
+                        }
                     }
                     if businesses.count > 1 {
                         Label("All Businesses", systemImage: "briefcase.circle").tag(SidebarItem.allBusinesses)
+                    }
+                    if !businesses.isEmpty {
+                        Label("Tax Prep", systemImage: "checklist").tag(SidebarItem.taxPrep)
                     }
                     Button { showNewBusiness = true } label: { Label("Add Business…", systemImage: "plus") }
                         .buttonStyle(.plain)
@@ -229,6 +252,7 @@ struct ContentView: View {
 
     @Query(sort: \AppSettings.created) private var settingsRecords: [AppSettings]
     private var purchasesToReview: Int {
+        _ = index.version
         let from = settingsRecords.first?.reviewFrom ?? AppSettings.defaultReviewFrom
         return allPurchases.filter { PurchaseSettings.needsReview($0, from: from) }.count
     }
@@ -310,7 +334,12 @@ struct ContentView: View {
         switch selection {
         case .account(let id):
             if let account = accounts.first(where: { $0.persistentModelID == id }) {
-                RegisterView(account: account, focusEntry: $focusEntry, open: { entryID, accountID in
+                let jump = registerJumpFilter?.account == id ? registerJumpFilter : nil
+                RegisterView(account: account, focusEntry: $focusEntry,
+                             initialReviewFilter: jump?.filter,
+                             initialTaxYear: jump?.year,
+                             open: { entryID, accountID in
+                    registerJumpFilter = nil
                     focusEntry = entryID
                     selection = .account(accountID)
                 }, showPayee: { payeeID, entryID in
@@ -320,7 +349,7 @@ struct ContentView: View {
                     purchaseJump = purchaseID
                     selection = .purchases
                 })
-                .id(id)
+                .id("\(id)-\(jump?.filter.hashValue ?? 0)-\(jump?.year ?? 0)")
             }
         case .payees:
             PayeesView(initialPayee: payeeJump?.payee,
@@ -347,12 +376,48 @@ struct ContentView: View {
                 focusEntry = entryID
                 selection = .account(accountID)
             }
+        case .tags:
+            TagsView(openEntry: { entryID, accountID in
+                focusEntry = entryID
+                selection = .account(accountID)
+            }, openPurchase: { purchaseID in
+                purchaseJump = purchaseID
+                selection = .purchases
+            })
         case .business(let id):
             if let b = businesses.first(where: { $0.persistentModelID == id }) {
-                BusinessView(business: b).id(id)
+                BusinessView(business: b, open: { entryID, accountID in
+                    registerJumpFilter = nil
+                    focusEntry = entryID
+                    selection = .account(accountID)
+                }, openPurchase: { purchaseID in
+                    purchaseJump = purchaseID
+                    selection = .purchases
+                }, openTaxPrep: { bizUUID in
+                    taxPrepBusinessUUID = bizUUID
+                    selection = .taxPrep
+                }).id(id)
             }
         case .allBusinesses:
             AllBusinessesView()
+        case .taxPrep:
+            TaxPrepView(
+                initialBusinessUUID: taxPrepBusinessUUID,
+                openEntry: { entryID, accountID in
+                    registerJumpFilter = nil
+                    focusEntry = entryID
+                    selection = .account(accountID)
+                },
+                openAccountFiltered: { accountID, filter, year in
+                    registerJumpFilter = (accountID, filter, year)
+                    selection = .account(accountID)
+                },
+                openPurchase: { purchaseID in
+                    purchaseJump = purchaseID
+                    selection = .purchases
+                }
+            )
+            .id("taxPrep-\(taxPrepBusinessUUID?.uuidString ?? "all")")
         case .purchases:
             PurchasesView(open: { entryID, accountID in
                 focusEntry = entryID

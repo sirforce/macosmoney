@@ -22,8 +22,11 @@ struct PayeesView: View {
 
     @Query(sort: \Payee.name) private var payees: [Payee]
     @Query(sort: \ReportPreset.name) private var allPresets: [ReportPreset]
+    @Query(sort: \Business.name) private var businesses: [Business]
+    @Query private var allTags: [Tag]
     @Environment(\.modelContext) private var context
     @Environment(LedgerIndex.self) private var index
+    @Environment(\.undoManager) private var undoManager
 
     @State private var selection = Set<PersistentIdentifier>()
     @State private var search = ""
@@ -33,6 +36,8 @@ struct PayeesView: View {
     @State private var customTo = Day.today
     @State private var exporting = false
     @State private var reportSelection = Set<PersistentIdentifier>()
+    @State private var newTagEntryIDs: Set<PersistentIdentifier>?
+    @State private var ruleBanner: String?
     @State private var activePresetID: UUID?
     /// Browser-style history of what was shown (each entry is a selection; empty = overview).
     @State private var backStack: [Set<PersistentIdentifier>] = []
@@ -546,13 +551,139 @@ struct PayeesView: View {
             }
             .padding(16)
             Divider()
-            FastTable(rows: rows.map(PayeeEntryRow.init), columns: Self.entryColumns, selection: $reportSelection,
-                      autosave: "PayeeReport2", defaultSort: ("Date", false), scrollKey: selection,
+            if let ruleBanner {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text(ruleBanner).font(.callout)
+                    Spacer()
+                    Button("Dismiss") { self.ruleBanner = nil }.buttonStyle(.link).font(.callout)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(.quaternary.opacity(0.4))
+                Divider()
+            }
+            FastTable(rows: rows.map(PayeeEntryRow.init), columns: Self.entryColumns(tagInfo: index.tagInfo), selection: $reportSelection,
+                      autosave: "PayeeReport3", defaultSort: ("Date", false), scrollKey: selection,
+                      menu: { payeeEntryMenu(for: $0) },
                       onDoubleClick: { r in if let a = r.accountID { open(r.id, a) } })
                 .frame(minHeight: 200)
+            if !reportSelection.isEmpty {
+                Divider()
+                payeeBulkBar
+            }
         }
         .fileExporter(isPresented: $exporting, document: CSVDocument(text: csv(rows)), contentType: .commaSeparatedText,
                       defaultFilename: "\(deposits ? "Deposit" : "Payee") report \(period.rawValue)") { _ in }
+        .sheet(isPresented: Binding(get: { newTagEntryIDs != nil }, set: { if !$0 { newTagEntryIDs = nil } })) {
+            let ids = newTagEntryIDs ?? []
+            NewTagSheet(
+                title: ids.count == 1 ? "New Tag for Transaction" : "New Tag for \(ids.count) Transactions",
+                confirmLabel: "Create & Tag"
+            ) { created in
+                bulkChange(ids, "Add Tag") { entry in
+                    var set = entry.tags
+                    set.insert(created.uuid)
+                    entry.tags = set
+                }
+            }
+        }
+    }
+
+    private var payeeBulkBar: some View {
+        let entries = reportSelection.compactMap { context.model(for: $0) as? Entry }.filter { $0.account?.isReadOnly != true }
+        let net = entries.reduce(0) { $0 + ($1.isVoid ? 0 : $1.amountCents) }
+        let payeeNames = Set(entries.compactMap { $0.payee?.name.nilIfBlank })
+        let commonPayee = payeeNames.count == 1 ? payeeNames.first : nil
+        return BulkEntryActionBar(
+            selectedCount: entries.count,
+            selectedNetCents: net,
+            selectedTagSets: entries.map(\.tags),
+            businesses: businesses,
+            categories: index.categoryNames,
+            samePayeeName: commonPayee,
+            onAssignBusiness: { b in bulkChange(reportSelection, "Set Business") { $0.business = b; $0.isPersonal = false } },
+            onPersonal: { bulkChange(reportSelection, "Set Personal") { $0.business = nil; $0.isPersonal = true } },
+            onAccountDefault: { bulkChange(reportSelection, "Clear Business") { $0.business = nil; $0.isPersonal = false } },
+            onTaxLine: { line in bulkChange(reportSelection, "Set Schedule C Line") { $0.taxLine = line } },
+            onBusinessPercent: { p in bulkChange(reportSelection, "Set Business %") { $0.businessPercent = p } },
+            onToggleTag: { tagID, add in
+                bulkChange(reportSelection, "Change Tags") { entry in
+                    var set = entry.tags
+                    if add { set.insert(tagID) } else { set.remove(tagID) }
+                    entry.tags = set
+                }
+            },
+            onClearTags: { bulkChange(reportSelection, "Clear Tags") { $0.tags = [] } },
+            onCategory: { name in
+                let cat = EntryStore(context: context).category(named: name)
+                bulkChange(reportSelection, "Set Category") { e in
+                    if !e.isSplit && !e.isTransfer { e.category = cat }
+                }
+            },
+            onApplyPayee: entries.first.map { first in
+                {
+                    let n = PayeeRuleEngine.applyToUnreviewedSamePayee(from: first, in: context, undoManager: undoManager)
+                    ruleBanner = n == 0
+                        ? "No other unreviewed transactions found for “\(first.payee?.name ?? "")”."
+                        : "Updated \(n) unreviewed transaction(s) for “\(first.payee?.name ?? "")” (⌘Z to undo)."
+                }
+            },
+            onSaveRule: entries.first.map { first in
+                {
+                    if let r = PayeeRuleEngine.saveRule(from: first, in: context) {
+                        ruleBanner = "Saved Payee Rule for “\(r.payeePattern)”."
+                    }
+                }
+            }
+        )
+    }
+
+    private func bulkChange(_ ids: Set<PersistentIdentifier>, _ actionName: String, _ body: (Entry) -> Void) {
+        let targets = ids.compactMap { context.model(for: $0) as? Entry }.filter { $0.account?.isReadOnly != true }
+        guard !targets.isEmpty else { return }
+        EntryUndo.record(actionName, context: context, undoManager: undoManager, touching: targets, change: {
+            targets.forEach(body)
+            try? context.save()
+        }, result: { targets })
+    }
+
+    private func payeeEntryMenu(for ids: Set<PersistentIdentifier>) -> [FastMenuItem] {
+        let entries = ids.compactMap { context.model(for: $0) as? Entry }.filter { $0.account?.isReadOnly != true }
+        guard !entries.isEmpty else { return [] }
+        var items: [FastMenuItem] = []
+        let active = businesses.active
+        if !active.isEmpty {
+            items.append(.submenu("Business", active.map { b in
+                .button(b.name) { bulkChange(ids, "Set Business") { $0.business = b; $0.isPersonal = false } }
+            } + [
+                .separator,
+                .button("Personal") { bulkChange(ids, "Set Personal") { $0.business = nil; $0.isPersonal = true } },
+                .button("Account Default") { bulkChange(ids, "Clear Business") { $0.business = nil; $0.isPersonal = false } },
+            ]))
+        }
+        items.append(.submenu("Schedule C Line", [
+            .button("Use category's line") { bulkChange(ids, "Clear Schedule C Line") { $0.taxLine = nil } },
+            .separator,
+        ] + [TaxLine.Part.income, .expenses, .cogs, .other].flatMap { part in
+            TaxLine.allCases.filter { $0.part == part }.map { line in
+                FastMenuItem.button(line.label) { bulkChange(ids, "Set Schedule C Line") { $0.taxLine = line } }
+            }
+        }))
+        items.append(TagMenuBuilder.submenu(
+            allTags: allTags,
+            currentSets: entries.map(\.tags),
+            onToggle: { tagID, add in
+                bulkChange(ids, "Change Tags") { entry in
+                    var set = entry.tags
+                    if add { set.insert(tagID) } else { set.remove(tagID) }
+                    entry.tags = set
+                }
+            },
+            onNewTag: { newTagEntryIDs = ids },
+            onClearAll: { bulkChange(ids, "Clear Tags") { $0.tags = [] } }
+        ))
+        return items
     }
 
     @ViewBuilder private var emptyPeriodHint: some View {
@@ -676,32 +807,51 @@ struct PayeesView: View {
         ]
     }
 
-    static let entryColumns: [FastColumn<PayeeEntryRow>] = [
-        FastColumn("Date", width: 82, min: 70, monospaced: true) { Day.string($0.date) }.sorted(by: { $0.date }),
-        FastColumn("Account", width: 150, min: 80) { $0.account }.sortedText { $0.account },
-        FastColumn("Num", width: 56, min: 36) { $0.number }.sortedText { $0.number },
-        FastColumn("Payee", width: 180, min: 80) { $0.payee }.sortedText { $0.payee },
-        FastColumn("Category", width: 180, min: 80) { $0.category } style: { _ in FastCellStyle(color: .secondaryLabelColor) }
-            .sortedText { $0.category },
-        FastColumn("Memo", width: 260, min: 80) { $0.memo } style: { FastCellStyle(color: .secondaryLabelColor, tooltip: $0.memo.isEmpty ? nil : $0.memo) }
-            .sortedText { $0.memo },
-        FastColumn("Amount", width: 100, min: 70, align: .right, monospaced: true) { Cents.string($0.amount) } style: { r in
-            FastCellStyle(color: r.amount < 0 ? nil : .systemGreen)
-        }
-        .sorted(by: { $0.amount }),
-    ]
+    static func entryColumns(tagInfo: [UUID: (name: String, color: TagColor)] = [:]) -> [FastColumn<PayeeEntryRow>] {
+        [
+            FastColumn("Date", width: 82, min: 70, monospaced: true) { Day.string($0.date) }.sorted(by: { $0.date }),
+            FastColumn("Account", width: 140, min: 80) { $0.account }.sortedText { $0.account },
+            FastColumn("Num", width: 52, min: 36) { $0.number }.sortedText { $0.number },
+            FastColumn("Payee", width: 160, min: 80) { $0.payee }.sortedText { $0.payee },
+            FastColumn("Category", width: 150, min: 70) { $0.category } style: { _ in FastCellStyle(color: .secondaryLabelColor) }
+                .sortedText { $0.category },
+            FastColumn("Memo", width: 190, min: 80) { $0.memo } style: { FastCellStyle(color: .secondaryLabelColor, tooltip: $0.memo.isEmpty ? nil : $0.memo) }
+                .sortedText { $0.memo },
+            FastColumn("Business", width: 110, min: 65) { r in
+                if r.row.isPersonal { return "Personal" }
+                if r.row.business.isEmpty { return "—" }
+                return r.row.businessPercent == 100 ? r.row.business : "\(r.row.business) \(r.row.businessPercent)%"
+            } style: { r in
+                FastCellStyle(color: r.row.isPersonal || r.row.business.isEmpty ? .secondaryLabelColor : nil,
+                              bold: !r.row.business.isEmpty && !r.row.isPersonal)
+            }
+            .sortedText { $0.row.isPersonal ? "~Personal" : $0.row.business },
+            FastColumn("Line", width: 50, min: 38) { r in
+                guard !r.row.business.isEmpty && !r.row.isPersonal && !r.row.isTransfer else { return "" }
+                return r.row.taxLine.isEmpty ? "—" : r.row.taxLine
+            } style: { r in
+                let missing = !r.row.business.isEmpty && !r.row.isPersonal && !r.row.isTransfer && r.row.taxLine.isEmpty
+                return FastCellStyle(color: missing ? .systemOrange : .secondaryLabelColor)
+            }
+            .sortedText { $0.row.taxLine },
+            FastColumn("Tags", width: 130, min: 60) { $0.row.tagNames.joined(separator: ", ") } style: { r in
+                FastCellStyle(tags: TagMenuBuilder.pills(for: r.row.tagIDs, info: tagInfo),
+                              tooltip: r.row.tagNames.isEmpty ? nil : r.row.tagNames.joined(separator: ", "))
+            }
+            .sortedTags { $0.row.tagNames },
+            FastColumn("Amount", width: 95, min: 70, align: .right, monospaced: true) { Cents.string($0.amount) } style: { r in
+                FastCellStyle(color: r.amount < 0 ? nil : .systemGreen)
+            }
+            .sorted(by: { $0.amount }),
+        ]
+    }
 
     private func dayBinding(_ b: Binding<Date>) -> Binding<Date> {
         Binding(get: { Day.toLocal(b.wrappedValue) }, set: { b.wrappedValue = Day.normalize($0) })
     }
 
     private func csv(_ rows: [EntryRow]) -> String {
-        var lines = [CSV.row(["Date", "Account", "Number", "Payee", "Category", "Memo", "Amount", "Status"])]
-        for e in rows.sorted(by: { $0.date < $1.date }) {
-            lines.append(CSV.row([Day.string(e.date), e.accountName, e.number, e.payee,
-                                  e.category, e.memo, "\(Cents.decimal(e.amount))", e.status.rawValue]))
-        }
-        return lines.joined(separator: "\n") + "\n"
+        LedgerCSVExporter.csv(rows: rows.sorted(by: { $0.date < $1.date }))
     }
 }
 
@@ -819,26 +969,19 @@ struct PayeeUsage {
 }
 
 struct PayeeEntryRow: Identifiable {
-    let id: PersistentIdentifier
-    let date: Date
-    let account: String
-    let number: String
-    let payee: String
-    let category: String
-    let memo: String
-    let amount: Int
-    let accountID: PersistentIdentifier?
+    let row: EntryRow
+    var id: PersistentIdentifier { row.id }
+    var date: Date { row.date }
+    var account: String { row.accountName }
+    var number: String { row.number }
+    var payee: String { row.payee }
+    var category: String { row.category }
+    var memo: String { row.memo }
+    var amount: Int { row.amount }
+    var accountID: PersistentIdentifier? { row.accountID }
 
     init(_ e: EntryRow) {
-        id = e.id
-        accountID = e.accountID
-        date = e.date
-        account = e.accountName
-        number = e.number
-        payee = e.payee
-        category = e.category
-        memo = e.memo
-        amount = e.amount
+        row = e
     }
 }
 

@@ -132,6 +132,7 @@ struct EntryFormView: View {
             if !businesses.isEmpty && draft.kind != .transfer {
                 businessRow
             }
+            tagsRow
             if draft.isFlagged {
                 HStack(spacing: 12) {
                     Image(systemName: "flag.fill").foregroundStyle(.red)
@@ -204,19 +205,24 @@ struct EntryFormView: View {
         let accountBusiness = account.business
         let effective: Business? = draft.isPersonal ? nil
             : (draft.businessID.flatMap { id in businesses.first { $0.persistentModelID == id } } ?? accountBusiness)
+        let pickerBusinesses = businesses.filter { $0.isActive || $0.persistentModelID == draft.businessID }
         return HStack(spacing: 12) {
             Image(systemName: "briefcase").foregroundStyle(effective == nil ? Color.secondary : Color.accentColor)
             Picker("Business", selection: Binding<String>(
-                get: { draft.isPersonal ? "personal" : (draft.businessID.map { "\($0.hashValue)" } ?? "default") },
+                get: { draft.isPersonal ? "personal" : (draft.businessID.flatMap { id in businesses.first { $0.persistentModelID == id }?.uuid.uuidString } ?? "default") },
                 set: { v in
                     if v == "personal" { draft.isPersonal = true; draft.businessID = nil }
                     else if v == "default" { draft.isPersonal = false; draft.businessID = nil }
-                    else { draft.isPersonal = false; draft.businessID = businesses.first { "\($0.persistentModelID.hashValue)" == v }?.persistentModelID }
+                    else { draft.isPersonal = false; draft.businessID = businesses.first { $0.uuid.uuidString == v }?.persistentModelID }
                 })) {
                 Text(accountBusiness.map { "Account default (\($0.name))" } ?? "Personal (default)").tag("default")
                 Text("Personal").tag("personal")
-                Divider()
-                ForEach(businesses) { Text($0.name).tag("\($0.persistentModelID.hashValue)") }
+                if !pickerBusinesses.isEmpty {
+                    Divider()
+                    ForEach(pickerBusinesses) { b in
+                        Text(b.isActive ? b.name : "\(b.name) (inactive)").tag(b.uuid.uuidString)
+                    }
+                }
             }
             .frame(width: 260)
             if effective != nil {
@@ -244,6 +250,16 @@ struct EntryFormView: View {
                     }
                 }
             }
+        }
+        .font(.callout)
+    }
+
+    private var tagsRow: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: draft.tags.isEmpty ? "tag" : "tag.fill")
+                .foregroundStyle(draft.tags.isEmpty ? Color.secondary : Color.accentColor)
+                .padding(.top, 5)
+            TagTokenEditor(tags: $draft.tags)
         }
         .font(.callout)
     }

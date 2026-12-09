@@ -42,8 +42,12 @@ struct DataCheck {
         let bills = (try? context.fetch(FetchDescriptor<Bill>())) ?? []
         let categories = (try? context.fetch(FetchDescriptor<Category>())) ?? []
         let payees = (try? context.fetch(FetchDescriptor<Payee>())) ?? []
+        let tags = (try? context.fetch(FetchDescriptor<Tag>())) ?? []
+        let purchases = (try? context.fetch(FetchDescriptor<Purchase>())) ?? []
+        let rules = (try? context.fetch(FetchDescriptor<PayeeRule>())) ?? []
         r.counts = [("Accounts", accounts.count), ("Transactions", entries.count), ("Payees", payees.count),
-                    ("Categories", categories.count), ("Bills & deposits", bills.count)]
+                    ("Categories", categories.count), ("Bills & deposits", bills.count),
+                    ("Purchases", purchases.count), ("Tags", tags.count), ("Payee rules", rules.count)]
 
         func describe(_ e: Entry) -> String {
             "\(Day.string(e.date))  \(e.account?.name ?? "no account")  \(e.payee?.name ?? "")  \(Cents.string(e.amountCents))"

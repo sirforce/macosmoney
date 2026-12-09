@@ -298,11 +298,23 @@ struct FastColumn<Row> {
         return c
     }
 
+    /// Sort alphabetically by sorted tag names, keeping untagged rows at the bottom.
+    func sortedTags(by key: @escaping (Row) -> [String]) -> Self {
+        var c = self
+        c.sort = { TagCodec.compare(key($0), key($1)) }
+        return c
+    }
+
     func onClick(_ action: @escaping (Row) -> Void) -> Self {
         var c = self
         c.onClick = action
         return c
     }
+}
+
+struct FastTagPill: Equatable {
+    let name: String
+    let color: NSColor
 }
 
 struct FastCellStyle {
@@ -312,11 +324,13 @@ struct FastCellStyle {
     var dimmed = false
     /// SF Symbol shown instead of the text.
     var symbol: String?
+    /// Colored tag pill badges shown instead of plain text.
+    var tags: [FastTagPill]?
     var tooltip: String?
 }
 
 enum FastMenuItem {
-    case button(String, enabled: Bool = true, _ action: () -> Void)
+    case button(String, enabled: Bool = true, state: NSControl.StateValue = .off, _ action: () -> Void)
     case submenu(String, [FastMenuItem])
     case separator
 
@@ -330,12 +344,13 @@ enum FastMenuItem {
             items.forEach { sub.addItem($0.nsMenuItem()) }
             item.submenu = sub
             return item
-        case .button(let title, let enabled, let action):
+        case .button(let title, let enabled, let state, let action):
             let box = MenuAction(action)
             let item = NSMenuItem(title: title, action: enabled ? #selector(MenuAction.run) : nil, keyEquivalent: "")
             item.target = box
             item.representedObject = box   // keeps the target alive
             item.isEnabled = enabled
+            item.state = state
             return item
         }
     }
@@ -363,7 +378,10 @@ private final class FastTableView: NSTableView {
 private final class FastCell: NSTableCellView {
     private let label = NSTextField(labelWithString: "")
     private let icon = NSImageView()
+    private let pillStack = NSStackView()
+    private var lastPills: [FastTagPill]?
     private static let symbolConfig = NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
+    private static let pillFont = NSFont.systemFont(ofSize: 10, weight: .medium)
 
     init(identifier: NSUserInterfaceItemIdentifier) {
         super.init(frame: .zero)
@@ -374,14 +392,23 @@ private final class FastCell: NSTableCellView {
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         icon.translatesAutoresizingMaskIntoConstraints = false
         icon.symbolConfiguration = Self.symbolConfig
+        pillStack.orientation = .horizontal
+        pillStack.spacing = 4
+        pillStack.alignment = .centerY
+        pillStack.translatesAutoresizingMaskIntoConstraints = false
+        pillStack.isHidden = true
         addSubview(label)
         addSubview(icon)
+        addSubview(pillStack)
         NSLayoutConstraint.activate([
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
             icon.centerXAnchor.constraint(equalTo: centerXAnchor),
             icon.centerYAnchor.constraint(equalTo: centerYAnchor),
+            pillStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+            pillStack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -2),
+            pillStack.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
         textField = label
     }
@@ -389,12 +416,29 @@ private final class FastCell: NSTableCellView {
     required init?(coder: NSCoder) { fatalError("not used") }
 
     func configure(text: String, style: FastCellStyle, alignment: NSTextAlignment, monospaced: Bool) {
-        if let symbol = style.symbol {
+        if let pills = style.tags {
+            icon.isHidden = true
+            label.isHidden = true
+            pillStack.isHidden = pills.isEmpty
+            if lastPills != pills {
+                lastPills = pills
+                pillStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+                let maxShown = 3
+                for pill in pills.prefix(maxShown) {
+                    pillStack.addArrangedSubview(Self.makePillView(title: pill.name, color: pill.color))
+                }
+                if pills.count > maxShown {
+                    pillStack.addArrangedSubview(Self.makePillView(title: "+\(pills.count - maxShown)", color: .secondaryLabelColor))
+                }
+            }
+        } else if let symbol = style.symbol {
+            pillStack.isHidden = true
             icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             icon.contentTintColor = style.color
             icon.isHidden = false
             label.isHidden = true
         } else {
+            pillStack.isHidden = true
             icon.isHidden = true
             label.isHidden = false
             let weight: NSFont.Weight = style.bold ? .semibold : .regular
@@ -413,5 +457,31 @@ private final class FastCell: NSTableCellView {
         }
         alphaValue = style.dimmed ? 0.5 : 1
         toolTip = style.tooltip
+    }
+
+    private static func makePillView(title: String, color: NSColor) -> NSView {
+        let container = NSView()
+        container.wantsLayer = true
+        container.layer?.cornerRadius = 7
+        container.layer?.backgroundColor = color.withAlphaComponent(0.18).cgColor
+        container.layer?.borderWidth = 0.5
+        container.layer?.borderColor = color.withAlphaComponent(0.45).cgColor
+        container.translatesAutoresizingMaskIntoConstraints = false
+
+        let tf = NSTextField(labelWithString: title)
+        tf.font = pillFont
+        tf.textColor = color
+        tf.lineBreakMode = .byTruncatingTail
+        tf.maximumNumberOfLines = 1
+        tf.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(tf)
+        NSLayoutConstraint.activate([
+            tf.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 6),
+            tf.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -6),
+            tf.topAnchor.constraint(equalTo: container.topAnchor, constant: 1.5),
+            tf.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -1.5),
+            container.widthAnchor.constraint(lessThanOrEqualToConstant: 110),
+        ])
+        return container
     }
 }

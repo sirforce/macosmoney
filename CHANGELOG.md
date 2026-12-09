@@ -1,0 +1,60 @@
+# Changelog
+
+All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
+
+## [0.13.0] - 2026-12-08
+
+### Added
+- **Global Tags & Tag Management (`TagsView`, `TagModels`, `TagComponents`)**
+  - CloudKit- and backup-safe `Tag` model (`uuid`, `name`, `colorName`, `notes`, `created`) with multi-tag references on both `Entry` and `PurchaseItem` (full `⌘Z` undo/redo on register entries).
+  - Dedicated **Tags** sidebar page with **All Tags** sortable overview table and **By Tag** explorer, sidebar sorting (Name, Usage, Color, Newest), inline & modal tag editing, tag merging, tag deletion, and bulk add/create/remove tag actions on items with deduplicated totals across linked purchases and charges.
+  - Colored tag pill badges and alphabetical tag sorting (untagged last) in `FastTable` across Purchases, Account Registers, Find Transactions, Payees, and Tag Transactions.
+  - Reusable `TagTokenEditor`, `QuickTagPopover` (`T` shortcut), `NewTagSheet`, `TagFilterButton` (Match Any / Match All / Untagged), and right-click `Tags ▸` checkmarked submenus everywhere.
+- **Multi-Business Purchases & Accounting Roll-Up**
+  - Direct multi-business assignment (`PurchaseItem.Assignment`) in `PurchaseDetail`, `PurchaseEditor`, Purchases footer menu, and right-click menus—allowing items in the same order to belong to different businesses or personal.
+  - Active / Inactive (`isArchived`) status on `Business` to hide archived businesses from assignment pickers while preserving historical reports and sidebar access.
+  - Business-scoped **Purchases** tab inside `BusinessView` and per-business filtering in **All Purchases**.
+  - `ScheduleCReport` and `ProfitLossView` roll-up of non-returned business `PurchaseItem`s using the **linked charge date** (falling back to `purchase.chargeDate`), automatically replacing reviewed linked register charges to prevent double-counting, surfacing missing-line and unreviewed-purchase warnings, supporting tag filters, and including `Tags` and receipt filenames in exports.
+- **Checking & Credit Card Register Multiselect, Bulk Editing, & Filters**
+  - Full multiselect (`Shift`/`⌘`-click, `⌘A`) in `RegisterView` with `BulkEntryActionBar` (Business, Personal, Schedule C Line, Business %, Tags, Category, Status, Account Default, Apply to Unreviewed Payee, Save Payee Rule, Delete) backed by batch `EntryUndo`.
+  - Keyboard shortcuts (`B`, `P`, `T`) with `QuickBusinessPopover` when multiple active businesses exist.
+  - Business/Review status filter (`All`, `Unreviewed`, `Business (any)`, per-business, `Personal`, `Missing Schedule C line`), specific Tax Year and Custom Date Range filters, visible `Business` and `Line` columns, filtered/selected subtotals, and filtered register CSV export.
+  - Matching bulk action bars, Business/Line/Tags columns, right-click menus, and CSV exports in `FindView` and `PayeesView`.
+- **Saved Payee Rules (`PayeeRule`, `PayeeRuleEngine`)**
+  - Exact or substring payee rules that auto-apply on bank import (`BankImporter`) and on demand across unreviewed entries without overwriting already-reviewed transactions.
+- **Tax Prep Hub & Accountant Export Package (`TaxPrep`, `TaxPrepView`, `AccountantExporter`)**
+  - New **Tax Prep** sidebar page under Business (plus a live Audit badge and Accountant Package button in `ScheduleCView`):
+    - **Review Progress** per checking/credit card account with one-click jump into that register filtered to unreviewed items.
+    - **Pre-Flight Audit** flagging missing Schedule C lines, unreviewed mixed-account entries, unreviewed linked purchases, ≥$2,500 capitalization candidates, meals/travel missing purpose/memo, possible duplicate entries, unlinked business purchases, and transfers with explicit tax lines.
+    - **Category & Line Matrix** across checking, credit cards, and itemized purchases.
+    - **Payee Rules** manager.
+  - One-click **NY / State Tax** starter tags (`StateTaxTags`) and **Accountant Export Package** generating multi-CSV folders (`01-Schedule-C.csv`, `02-Profit-and-Loss.csv`, `03-Transactions-and-Purchases-Detail.csv`, `04-Vehicles-and-Mileage.csv`, `05-Assets-and-Depreciation.csv`, `06-State-Tax-Items.csv`) plus a paginated printable US-Letter PDF summary (`00-Accountant-Summary.pdf`).
+- **Backup & Legacy Compatibility Tests**
+  - Expanded `BackupTests` and added `TagAndMultiBusinessTests` and `TaxPrepTests` (77 unit tests total), including restoring genuine pre-`Tag` / pre-`PayeeRule` / pre-`isArchived` `.macmoneybackup` files.
+
+### Fixed
+- Fixed multi-business assignment bug in Purchases where only the first/default business could be selected or reassigned in `PurchaseDetail`, `PurchaseEditor`, and context menus.
+- Fixed **Needs review** filter in `PurchasesView` so items marked Personal or Business inside multi-item orders leave the **Needs review** queue immediately, and ensured live refresh of Purchases and sidebar badges via `LedgerIndex`.
+- Fixed `TagFlowLayout` width sizing inside grouped macOS forms and bumped `FastTable` autosave keys so newly added `Business`, `Line`, and `Tags` columns appear immediately.
+
+## [0.12.1] - 2026-12-05
+
+- Automatic updates with Sparkle (`appcast.xml` + EdDSA signing).
+- Fixed `Status` label wrapping in the transaction form.
+- Isolated test host store, fixed `LedgerIndex` Swift concurrency warnings, and resolved `Forecast.swift` type-checker timeout.
+
+## [0.12] - 2026-12-05
+
+- First automatic update delivered via Sparkle; isolated unit test host store.
+
+## [0.11.1] - 2026-12-05
+
+- Added Sparkle automatic updates and fixed transaction form `Status` label wrapping.
+
+## [0.11] - 2026-11-25
+
+- Added `--demo` mode with deterministic sample household data, per-business Assets & Depreciation (Schedule C line 13), and automated screenshot pipeline.
+
+## [0.10] - 2026-10-30
+
+- Added Bank & Card Downloads (CSV/XLSX/OFX/QFX/QBO), itemized Purchases & Amazon export import, Set Balance, All-Accounts Search, reorderable sidebar accounts, inline register double-click editing, and Undo/Redo (`⌘Z`/`⇧⌘Z`).

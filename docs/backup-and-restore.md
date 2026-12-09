@@ -13,11 +13,11 @@ MacMoney keeps **point-in-time copies** of your data, so you can roll back to an
 
 Everything that makes up your records:
 
-- accounts, transactions, categories, payees, bills and presets;
-- businesses, vehicles and mileage;
+- accounts, transactions, categories, payees, tags, bills and presets;
+- businesses (active and inactive), vehicles, mileage and assets;
 - what-if scenarios;
 - bank-import history;
-- purchases, with their tags, notes and links;
+- purchases, with their business assignments, custom tags, notes and links;
 - your mileage rates and Purchases settings;
 - the sidebar order;
 - a Balance Account session you postponed.

@@ -83,6 +83,10 @@ final class Purchase {
 
     /// Business share of the purchase (items tagged business, times their business %).
     var businessCents: Int { (items ?? []).reduce(0) { $0 + $1.businessCents } }
+    /// True once at least one visible item has been marked for a business or personal.
+    var hasReviewedItems: Bool { (items ?? []).contains { !$0.isHidden && $0.tag != .untagged } }
+    /// True when any visible item still hasn't been reviewed.
+    var hasUnreviewedItems: Bool { (items ?? []).contains { !$0.isHidden && $0.tag == .untagged } }
 }
 
 @Model
@@ -109,6 +113,8 @@ final class PurchaseItem {
     /// Left out of the Purchases list, its search and the review count unless "Show hidden" is on.
     var isHidden: Bool = false
     var notes: String = ""
+    /// Custom tag UUIDs (newline-separated, optional so older backups migrate cleanly).
+    var tagUUIDs: String?
     var created: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \PurchaseFile.item)
@@ -121,7 +127,39 @@ final class PurchaseItem {
 
     enum Tag { case untagged, business, personal }
 
+    /// Explicit assignment including which business, so pickers can switch directly between businesses.
+    enum Assignment: Hashable {
+        case untagged
+        case personal
+        case business(UUID)
+    }
+
     var tag: Tag { businessUUID != nil ? .business : (isPersonal ? .personal : .untagged) }
+
+    var assignment: Assignment {
+        get {
+            if let id = businessUUID { return .business(id) }
+            return isPersonal ? .personal : .untagged
+        }
+        set {
+            switch newValue {
+            case .untagged:
+                businessUUID = nil
+                isPersonal = false
+            case .personal:
+                businessUUID = nil
+                isPersonal = true
+            case .business(let id):
+                businessUUID = id
+                isPersonal = false
+            }
+        }
+    }
+
+    var tags: Set<UUID> {
+        get { TagCodec.decode(tagUUIDs) }
+        set { tagUUIDs = TagCodec.encode(newValue) }
+    }
 
     var taxLine: TaxLine? {
         get { taxLineRaw.flatMap(TaxLine.init(rawValue:)) }

@@ -12,12 +12,12 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.11 |
+| **Status** | Pre-release, version 0.13.0 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
 | **Source** | https://github.com/sirforce/macosmoney |
-| **Built with** | Swift, SwiftUI, SwiftData (SQLite), AppKit (NSTableView), Swift Charts, ScreenCaptureKit, CryptoKit / CommonCrypto, Java (Jackcess) for the Money file converter, XcodeGen, XCTest |
+| **Built with** | Swift, SwiftUI, SwiftData (SQLite), AppKit (NSTableView), CoreGraphics (PDF export), Swift Charts, Sparkle, ScreenCaptureKit, CryptoKit / CommonCrypto, Java (Jackcess) for the Money file converter, XcodeGen, XCTest |
 
 ## Why it exists
 
@@ -31,10 +31,10 @@ Everything stays on the Mac. The app makes no network connections, the data is a
 
 | | |
 |---|---|
-| Swift in the app | about 13,000 lines |
-| Unit tests | 68 |
-| Data models | 19 |
-| Network connections | 0 |
+| Swift in the app | about 18,700 lines |
+| Unit tests | 77 |
+| Data models | 21 |
+| Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
 
 ## Features
@@ -61,12 +61,13 @@ CSV, Excel and OFX/QFX from Bank of America, Chase, American Express, Discover a
 
 ### Registers
 
-One register per account, built to feel like Money's.
+One register per account, built to feel like Money's—with bulk tax-prep tools.
 
 - Running balance, cleared and reconciled status, voids, transfers and splits
 - Flags with a note and an action date
 - Balance Account reconciles against a statement and beeps at zero; sessions can be postponed
-- Filters (Unreconciled, Flagged, Upcoming, date ranges) and search in one account or all of them
+- Full multiselect (Shift/⌘-click, ⌘A) with a bulk action bar and keyboard shortcuts (B business, P personal, T tags) to classify and tag dozens of rows at once, with full ⌘Z undo
+- Filters by status (Unreconciled, Flagged, Upcoming), Business/Personal/Unreviewed/Missing Schedule C line, tax year or custom range, and custom tags—plus CSV export of any filtered view
 - Double-click a cell to edit that field; Return saves; undo and redo for register changes
 - Bank, credit card, loan and investment accounts, with Set Balance and drag-to-order
 
@@ -76,15 +77,26 @@ What was bought, item by item, linked to the charge that paid for it.
 
 - Import a whole Amazon order history; shipments link to their card charges automatically
 - Itemize any charge by hand, from any store
-- Press B or P to mark items business or personal, with a Schedule C line, business-use % and purpose
+- Assign individual items in the same order to different businesses or personal, with Schedule C line, business-use %, purpose, and custom tags
+- Reviewed business purchase items roll straight into Schedule C and Profit & Loss using the linked charge date without double-counting the card charge
 - Notes, web links and receipt files (referenced where they are, never copied)
+
+### Tags & Tag Management
+
+Cross-cutting colored tags for both purchase items and register transactions.
+
+- Dedicated **Tags** page with a sortable **All Tags** overview table and **By Tag** explorer
+- Create, rename, recolor, annotate, merge, and delete tags; add or create tags inline while reviewing items
+- Multi-tag filtering (Match Any / Match All / Untagged) and sortable tag pill columns across Registers, Purchases, Find, Payees, Schedule C, and Profit & Loss
+- Deduplicated totals when both a linked register charge and its itemized purchase items share a tag
 
 ### Find, Payees and Deposit Sources
 
-Search everything, and see where money goes and where it comes from.
+Search everything, see where money goes and comes from, and bulk-tag results directly.
 
-- Find across every account, open or closed
-- Per-payee trend chart, totals by year and by category, every transaction, CSV export
+- Find across every account, open or closed, with Business/Review and multi-tag filters plus CSV export
+- Per-payee trend chart, totals by year and by category, every transaction, bulk Business/Tag actions, and CSV export
+- Saved Payee Rules (exact or contains) that auto-apply on bank import and on demand across unreviewed transactions without overwriting reviewed items
 - Select several payees at once; save selections and filters as presets
 - Back and forward navigation between reports
 
@@ -106,16 +118,15 @@ A balance projection that never double counts, plus named scenarios laid over it
 - Hover the chart to see what moves the balance each day
 - Scenarios: one-time or recurring amounts, changed or stopped bills, drawn against the baseline with the difference shown
 
-### Business / Schedule C
+### Business, Schedule C & Tax Prep
 
-Bookkeeping for one or more sole-proprietor businesses, including a home-based one.
+Bookkeeping and accountant handoff for one or more sole-proprietor businesses.
 
-- Link whole accounts to a business, or tag individual transactions in mixed personal accounts
-- Map categories to Schedule C lines once
-- Business-use percentages (for example 40% of home internet), 50% meals
-- Asset list with each year's depreciation, entered from the accountant's schedule, feeding line 13
-- Vehicles with a trip log: standard mileage or actual expenses
-- Schedule C and profit & loss per business or for all, with CSV for the accountant
+- Support multiple active businesses simultaneously (plus Inactive/Archived status to keep past reports without cluttering pickers)
+- Link whole accounts to a business, tag individual transactions in mixed personal accounts, or assign itemized purchase items per business
+- Map categories to Schedule C lines once; track business-use percentages, 50% meals, vehicles & mileage, and depreciable assets (line 13)
+- **Tax Prep** hub: per-account review progress bars with one-click jump to unreviewed register rows, a **Schedule C Pre-Flight Audit** (missing lines, unreviewed items, $2,500+ capitalization check, meals/travel purpose reminders, duplicates, unlinked purchases), a **Category & Line Matrix**, and a **Payee Rules** manager
+- **Accountant Export Package**: multi-CSV folder (Schedule C, Profit & Loss, unified transaction & purchase detail with tags and receipt filenames, vehicles, assets, plus optional separate NY / State tax-tagged items) and a printable US-Letter PDF summary
 
 ### Backup, restore and data checks
 
@@ -143,7 +154,7 @@ Built so the data file can be trusted.
 
 **Private by construction.** The app makes no network connections. Receipts are referenced by bookmark, not copied. The data is a standard SQLite file in Application Support that the owner can open with any tool.
 
-**Ready for iCloud sync.** All 19 models follow CloudKit's rules from the start (defaults or optionals on every attribute, optional relationships, no unique constraints), with identity carried by a uuid.
+**Ready for iCloud sync.** All 21 models follow CloudKit's rules from the start (defaults or optionals on every attribute, optional relationships, no unique constraints), with identity carried by a uuid. New tables and optional fields migrate automatically so older `.macmoneybackup` files restore cleanly into newer versions.
 
 **Screenshots without real data.** A built-in demo mode generates five years of an invented household from a seeded generator. The app photographs its own window screen by screen, and every picture is read back with OCR and rejected if the developer's name or home folder appears in it. The pictures on this page were made that way.
 
@@ -271,7 +282,7 @@ Built so the data file can be trusted.
 
 ## Roadmap
 
-1. Purchases on Schedule C: a business purchases report by line, for the accountant
-2. Purchase rules: vendor and department defaults so new imports arrive already tagged
-3. Card and bank follow-ups: link card payments to the checking payments that paid them, payee cleanup rules, a business review queue
-4. Smaller purchase items: hide a whole order, attachments on any register transaction
+1. Purchase rules: vendor and department defaults so newly imported Amazon orders arrive pre-classified
+2. Card payment linking: pair credit card payments automatically with the checking transfers that paid them
+3. Attachments on any register transaction and whole-order hiding in Purchases
+4. Optional iCloud sync across Macs

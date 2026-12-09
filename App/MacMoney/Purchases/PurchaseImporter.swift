@@ -156,12 +156,19 @@ struct PurchaseImporter {
 
 /// Shared lookups for Purchases. The choices themselves are kept in `AppSettings`.
 enum PurchaseSettings {
-    /// The business that "Business" tags go to: the one chosen in Purchases, else the first.
+    /// The business that "Business" quick-tags go to: the active one chosen in Purchases, else the first active.
     static func defaultBusiness(in businesses: [Business], settings: AppSettings?) -> Business? {
-        businesses.first { $0.uuid == settings?.purchasesBusinessUUID } ?? businesses.sorted { $0.name < $1.name }.first
+        let active = businesses.active
+        let pool = active.isEmpty ? businesses : active
+        return pool.first { $0.uuid == settings?.purchasesBusinessUUID } ?? pool.sorted { $0.name < $1.name }.first
     }
 
     /// Not yet marked business or personal, and on or after the review date (older history is
     /// kept for searching, not queued).
     static func needsReview(_ p: Purchase, from: Date) -> Bool { p.chargeDate >= from && p.review == .needsReview }
+
+    /// Item-level check for the "Needs review" list: visible, unreviewed, and on or after the review date.
+    static func itemNeedsReview(_ item: PurchaseItem, in purchase: Purchase, from: Date) -> Bool {
+        purchase.chargeDate >= from && !item.isHidden && item.tag == .untagged
+    }
 }

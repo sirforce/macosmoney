@@ -2,13 +2,17 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 
-/// One business: Schedule C, Profit & Loss, transaction tagging, vehicles, and tax-line setup.
+/// One business: Schedule C, Profit & Loss, Purchases, transaction tagging, vehicles, assets, and tax-line setup.
 struct BusinessView: View {
     let business: Business
+    var open: (PersistentIdentifier, PersistentIdentifier) -> Void = { _, _ in }
+    var openPurchase: (UUID) -> Void = { _ in }
+    var openTaxPrep: (UUID) -> Void = { _ in }
 
     enum Tab: String, CaseIterable, Identifiable {
         case scheduleC = "Schedule C"
         case profitLoss = "Profit & Loss"
+        case purchases = "Purchases"
         case tag = "Tag Transactions"
         case vehicles = "Vehicles & Mileage"
         case assets = "Assets"
@@ -22,15 +26,23 @@ struct BusinessView: View {
     var body: some View {
         Group {
             switch tab {
-            case .scheduleC: ScheduleCView(business: business, onFixLines: { tab = .tag })
+            case .scheduleC:
+                ScheduleCView(
+                    business: business,
+                    onFixLines: { tab = .tag },
+                    onFixPurchaseLines: { tab = .purchases },
+                    onReviewPurchase: openPurchase,
+                    onOpenTaxPrep: { openTaxPrep(business.uuid) }
+                )
             case .profitLoss: ProfitLossView(business: business)
+            case .purchases: PurchasesView(scopedBusiness: business, open: open)
             case .tag: TagTransactionsView(business: business)
             case .vehicles: VehiclesView(business: business)
             case .assets: AssetsView(business: business)
             case .taxLines: TaxLineSetupView(business: business)
             }
         }
-        .navigationTitle(business.name)
+        .navigationTitle(business.isActive ? business.name : "\(business.name) (Inactive)")
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("", selection: $tab) {
@@ -95,17 +107,22 @@ struct BusinessEditor: View {
     @State private var name = ""
     @State private var ein = ""
     @State private var notes = ""
+    @State private var isActive = true
     @State private var confirmDelete = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(business == nil ? "Add Business" : "Business Settings").font(.title2.bold())
-            Text("Each business gets its own Schedule C. Link business bank accounts to it, or tag individual transactions in shared accounts.")
+            Text("Each business gets its own Schedule C. Link business bank accounts to it, or tag individual transactions and purchase items.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Form {
                 TextField("Name", text: $name)
                 TextField("EIN (optional)", text: $ein)
                 TextField("Notes", text: $notes, axis: .vertical).lineLimit(1...4)
+                if business != nil {
+                    Toggle("Active", isOn: $isActive)
+                        .help("Inactive businesses are hidden from assignment pickers while keeping historical Schedule C and P&L reports.")
+                }
             }
             HStack {
                 if business != nil {
@@ -125,14 +142,15 @@ struct BusinessEditor: View {
             name = business?.name ?? ""
             ein = business?.ein ?? ""
             notes = business?.notes ?? ""
+            isActive = business?.isActive ?? true
         }
         .confirmationDialog("Delete \(business?.name ?? "")?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) {
-                if let business { context.delete(business); try? context.save() }
+                if let business { BusinessStore.delete(business, in: context) }
                 dismiss()
             }
         } message: {
-            Text("Transactions and accounts stay; they just lose their link to this business. Vehicles stay but are unassigned.")
+            Text("Transactions, purchase items, and accounts stay; they just lose their link to this business. Vehicles and assets stay unassigned.")
         }
     }
 
@@ -143,6 +161,7 @@ struct BusinessEditor: View {
         b.name = n
         b.ein = ein.nilIfBlank
         b.notes = notes.nilIfBlank
+        b.isActive = isActive
         try? context.save()
         if business == nil { onCreated(b) }
         dismiss()
@@ -156,30 +175,66 @@ struct ScheduleCView: View {
     @Environment(LedgerIndex.self) private var index
     let business: Business
     var onFixLines: () -> Void
+    var onFixPurchaseLines: () -> Void = {}
+    var onReviewPurchase: (UUID) -> Void = { _ in }
+    var onOpenTaxPrep: () -> Void = {}
 
     @State private var year = Day.year(of: Day.today) - (DemoTour.preset("business.lastYear") == nil ? 0 : 1)
     @State private var custom = false
     @State private var from = Day.startOfYear(Day.today)
     @State private var to = Day.today
+    @State private var tagFilter = TagFilter()
     @State private var report: ScheduleCReport?
+    @State private var audit: TaxPrepAudit?
     @State private var exporting = false
+    @State private var showAccountantPackage = false
     @State private var showZero = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 12) {
                 PeriodPicker(year: $year, custom: $custom, from: $from, to: $to)
                 Toggle("Show empty lines", isOn: $showZero).toggleStyle(.checkbox)
+                TagFilterButton(filter: $tagFilter)
+                if let audit {
+                    Button(action: onOpenTaxPrep) {
+                        if audit.isClean {
+                            Label("Audit Clear", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                        } else {
+                            let count = audit.problemCount + audit.warningCount
+                            Label("\(count) Audit \(count == 1 ? "Item" : "Items")", systemImage: "exclamationmark.triangle.fill")
+                                .foregroundStyle(audit.problemCount > 0 ? .red : .orange)
+                        }
+                    }
+                    .help("Open Tax Prep Pre-Flight Audit for \(business.name)")
+                }
                 Spacer()
-                Button { exporting = true } label: { Label("Export CSV for accountant", systemImage: "square.and.arrow.up") }
+                Button { showAccountantPackage = true } label: { Label("Accountant Package…", systemImage: "doc.zipper") }
+                    .disabled(report == nil)
+                Button { exporting = true } label: { Label("Export CSV", systemImage: "square.and.arrow.up") }
                     .disabled(report == nil)
             }
             .padding(12)
             Divider()
             if let report { content(report) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
-        .task(id: "\(index.version)|\(year)|\(custom)|\(from)|\(to)") {
-            report = ScheduleCReport(business: business, range: PeriodPicker.range(year: year, custom: custom, from: from, to: to), context: context)
+        .task(id: "\(business.uuid)|\(index.version)|\(year)|\(custom)|\(from)|\(to)|\(tagFilter.hashValue)") {
+            let range = PeriodPicker.range(year: year, custom: custom, from: from, to: to)
+            report = ScheduleCReport(
+                business: business,
+                range: range,
+                context: context,
+                tagFilter: tagFilter
+            )
+            audit = TaxPrepAudit.run(range: range, business: business, context: context)
+        }
+        .sheet(isPresented: $showAccountantPackage) {
+            AccountantPackageSheet(
+                businesses: [business],
+                initialBusinessUUID: business.uuid,
+                range: PeriodPicker.range(year: year, custom: custom, from: from, to: to),
+                yearLabel: custom ? "custom" : String(year)
+            )
         }
         .fileExporter(isPresented: $exporting, document: CSVDocument(text: report?.csv() ?? ""), contentType: .commaSeparatedText,
                       defaultFilename: "\(business.name) Schedule C \(custom ? "custom" : String(year))") { _ in }
@@ -188,14 +243,46 @@ struct ScheduleCView: View {
     private func content(_ r: ScheduleCReport) -> some View {
         List {
             if !r.needsLine.isEmpty {
+                let hasPurchaseMissing = r.needsLine.contains(where: \.isPurchaseItem)
+                let hasEntryMissing = r.needsLine.contains { !$0.isPurchaseItem }
                 Section {
                     HStack {
-                        Label("\(r.needsLine.count) business transactions have no Schedule C line (\(Cents.string(r.needsLine.reduce(0) { $0 + $1.cents })))",
+                        Label("\(r.needsLine.count) business items have no Schedule C line (\(Cents.string(r.needsLine.reduce(0) { $0 + $1.cents })))",
                               systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                         Spacer()
-                        Button("Assign lines…", action: onFixLines)
+                        if hasPurchaseMissing {
+                            Button("Fix purchase lines…", action: onFixPurchaseLines)
+                        }
+                        if hasEntryMissing {
+                            Button("Assign transaction lines…", action: onFixLines)
+                        }
                     }
                     DisclosureGroup("Show them") { itemList(r.needsLine) }
+                }
+            }
+            if !r.unreviewedPurchases.isEmpty {
+                Section {
+                    HStack {
+                        Label("\(r.unreviewedPurchases.count) linked purchase(s) on business accounts haven't been reviewed yet — counted as full charges until itemized",
+                              systemImage: "shippingbox.fill").foregroundStyle(.orange)
+                        Spacer()
+                    }
+                    DisclosureGroup("Show unreviewed purchases") {
+                        ForEach(r.unreviewedPurchases) { u in
+                            HStack(spacing: 10) {
+                                Text(Day.string(u.date)).monospacedDigit().frame(width: 76, alignment: .leading)
+                                Text(u.vendor).frame(width: 120, alignment: .leading).lineLimit(1)
+                                Text("\(u.itemCount) \(u.itemCount == 1 ? "item" : "items")\(u.orderNumber.isEmpty ? "" : " · \(u.orderNumber)")")
+                                    .foregroundStyle(.secondary).lineLimit(1)
+                                Spacer()
+                                Text(u.account).font(.caption).foregroundStyle(.secondary)
+                                Text(Cents.string(u.cents)).monospacedDigit().frame(width: 90, alignment: .trailing)
+                                Button("Review…") { onReviewPurchase(u.id) }
+                                    .buttonStyle(.link)
+                            }
+                            .font(.callout)
+                        }
+                    }
                 }
             }
             Section("Part I · Income") {
@@ -289,9 +376,21 @@ struct ScheduleCView: View {
         ForEach(items) { i in
             HStack(spacing: 10) {
                 Text(Day.string(i.date)).monospacedDigit().frame(width: 76, alignment: .leading)
-                Text(i.payee).frame(width: 180, alignment: .leading).lineLimit(1)
+                if i.isPurchaseItem {
+                    Image(systemName: "shippingbox").font(.caption).foregroundStyle(.secondary)
+                        .help("Itemized purchase")
+                }
+                Text(i.payee).frame(width: 160, alignment: .leading).lineLimit(1)
                 Text(i.category).foregroundStyle(.secondary).frame(width: 180, alignment: .leading).lineLimit(1)
                 Text(i.memo).foregroundStyle(.secondary).lineLimit(1)
+                if !i.tags.isEmpty {
+                    Text(i.tags.joined(separator: ", "))
+                        .font(.caption)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(.quaternary.opacity(0.6), in: Capsule())
+                        .lineLimit(1)
+                }
                 Spacer()
                 if i.percent != 100 { Text("\(i.percent)%").font(.caption).foregroundStyle(.secondary) }
                 Text(i.account).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -335,18 +434,32 @@ struct AllBusinessesView: View {
     @State private var custom = false
     @State private var from = Day.startOfYear(Day.today)
     @State private var to = Day.today
+    @State private var tagFilter = TagFilter()
+    @State private var showInactive = false
     @State private var reports: [ScheduleCReport] = []
+
+    private var shownBusinesses: [Business] {
+        showInactive ? businesses : businesses.active
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
-            PeriodPicker(year: $year, custom: $custom, from: $from, to: $to).padding(12)
+            HStack(spacing: 12) {
+                PeriodPicker(year: $year, custom: $custom, from: $from, to: $to)
+                TagFilterButton(filter: $tagFilter)
+                if !businesses.archived.isEmpty {
+                    Toggle("Show inactive", isOn: $showInactive).toggleStyle(.checkbox)
+                }
+                Spacer()
+            }
+            .padding(12)
             Grid(alignment: .trailing, horizontalSpacing: 24, verticalSpacing: 8) {
                 GridRow {
                     Text("Business").gridColumnAlignment(.leading)
                     Text("Gross income"); Text("Expenses"); Text("Net profit"); Text("Needs a line")
                 }
                 .font(.caption.bold())
-                ForEach(reports, id: \.business) { r in
+                ForEach(reports, id: \.businessUUID) { r in
                     GridRow {
                         Text(r.business)
                         Text(Cents.string(r.grossIncome)).monospacedDigit()
@@ -368,9 +481,9 @@ struct AllBusinessesView: View {
             Spacer()
         }
         .navigationTitle("All Businesses")
-        .task(id: "\(index.version)|\(year)|\(custom)|\(from)|\(to)") {
+        .task(id: "\(index.version)|\(year)|\(custom)|\(from)|\(to)|\(tagFilter.hashValue)|\(showInactive)|\(businesses.map(\.uuid))") {
             let range = PeriodPicker.range(year: year, custom: custom, from: from, to: to)
-            reports = businesses.map { ScheduleCReport(business: $0, range: range, context: context) }
+            reports = shownBusinesses.map { ScheduleCReport(business: $0, range: range, context: context, tagFilter: tagFilter) }
         }
     }
 }
