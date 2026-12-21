@@ -2,6 +2,13 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.13.3] - 2026-12-21
+
+### Fixed
+- **Register Double-Click Date Editing (`EntryFormView.swift`):**
+  - Replaced SwiftUI's `DatePicker` on the register transaction form with `DayDatePicker` (`NSViewRepresentable` wrapping `DayFocusNSDatePicker`) so double-clicking a **Date** cell in Register view reliably focuses the date control and highlights the **calendar day** subfield rather than starting on month or leaving the control unfocused.
+  - Automatically adapts to the user's locale short-date component order (`M/d/y`, `d/M/y`, `y-M-d`, etc.), resets any previously active subfield (such as year) back to day on double-click, and commits or discards buffered single-digit day entries cleanly on **Return**, **Save**, or **Cancel**.
+
 ## [0.13.2] - 2026-12-21
 
 ### Fixed

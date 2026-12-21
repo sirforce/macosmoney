@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.13.2 |
+| **Status** | Pre-release, version 0.13.3 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |

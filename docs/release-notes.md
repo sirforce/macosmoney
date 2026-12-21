@@ -2,6 +2,10 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.13.3
+
+- **Faster Date Editing in Account Registers:** Double-clicking a transaction's **Date** in the register now jumps straight into the date field with the **calendar day** highlighted and ready to edit, so you can type a new day or use the ↑/↓ keys without stepping past the month first (and still use ←/→ when you want to change the month or year).
+
 ## 0.13.2
 
 - **Faster Keyboard Flow in Bills & Deposits:** Pressing **Return** or **Enter** in the "Enter in Register" modal now enters the bill immediately instead of opening the date picker calendar, and pressing **Esc** cancels the modal cleanly.

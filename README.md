@@ -1,6 +1,6 @@
 # MacMoney
 
-**Version 0.13.2** (pre-release)
+**Version 0.13.3** (pre-release)
 
 A native macOS replacement for **Microsoft Money Plus Sunset Edition**. It imports your `.mny` file with its whole history and keeps the way Money works: registers, flags, bills & deposits, payee reports and forecasting. It also adds things Money never had, including custom tags across registers and purchases, multi-business Schedule C tracking, automated payee rules, and a Tax Prep workspace with accountant export packages.
 

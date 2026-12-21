@@ -20,6 +20,7 @@ struct EntryFormView: View {
     @State private var draft = EntryDraft()
     @State private var error: String?
     @FocusState private var focus: Field?
+    @State private var dateFocusToken = 0
     @Environment(\.undoManager) private var undoManager
     @State private var submitGuard = SubmitGuard()
 
@@ -56,8 +57,7 @@ struct EntryFormView: View {
                         .focused($focus, equals: .payee)
                         .onSubmit { fillFromLastUse() }
                     Text("Date:").gridColumnAlignment(.trailing)
-                    DatePicker("", selection: dateBinding, displayedComponents: .date).labelsHidden()
-                        .focused($focus, equals: .date)
+                    DayDatePicker(day: $draft.date, focusDayTrigger: dateFocusToken)
                 }
                 GridRow {
                     if draft.kind == .transfer {
@@ -178,8 +178,15 @@ struct EntryFormView: View {
         guard let field = focusRequest.wrappedValue else { return }
         focusRequest.wrappedValue = nil
         guard !readOnly else { return }
+        if field == .date, focus != nil { focus = nil }
         // Wait a turn so the register's double-click finishes before the field takes the keyboard.
-        DispatchQueue.main.async { focus = field }
+        DispatchQueue.main.async {
+            if field == .date {
+                dateFocusToken += 1
+            } else {
+                focus = field
+            }
+        }
     }
 
     /// Keyboard for the status control: U / C / R pick directly, arrows step through.
@@ -269,10 +276,6 @@ struct EntryFormView: View {
         return line.map { "Category: Line \($0.rawValue)" } ?? "Category line (not set)"
     }
 
-    private var dateBinding: Binding<Date> {
-        Binding(get: { Day.toLocal(draft.date) }, set: { draft.date = Day.normalize($0) })
-    }
-
     @ViewBuilder
     private func suggestions(_ names: [String], matching text: String) -> some View {
         let q = text.trimmingCharacters(in: .whitespaces).lowercased()
@@ -309,6 +312,9 @@ struct EntryFormView: View {
     private func load() {
         error = nil
         draft = entry.map(EntryDraft.init) ?? EntryDraft()
+        if let picker = NSApp.keyWindow?.firstResponder as? DayFocusNSDatePicker {
+            picker.discardPendingEdit(restoring: Day.toLocal(draft.date))
+        }
         if entry == nil { focus = .payee }
     }
 
@@ -328,6 +334,9 @@ struct EntryFormView: View {
 
     private func save() {
         do {
+            if let picker = NSApp.keyWindow?.firstResponder as? DayFocusNSDatePicker {
+                picker.commitPendingEdit()
+            }
             if draft.kind == .transfer && draft.transferAccountID == nil {
                 error = "Choose the account to transfer to."
                 return
@@ -348,5 +357,167 @@ struct EntryFormView: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// Native NSDatePicker wrapper that can programmatically focus the calendar day subfield
+/// (e.g. when double-clicking a Date cell in the register) instead of always starting on month.
+struct DayDatePicker: NSViewRepresentable {
+    @Binding var day: Date
+    var focusDayTrigger: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> DayFocusNSDatePicker {
+        let picker = DayFocusNSDatePicker()
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        picker.calendar = cal
+        picker.timeZone = .current
+        picker.locale = .autoupdatingCurrent
+        picker.datePickerStyle = .textFieldAndStepper
+        picker.datePickerElements = .yearMonthDay
+        picker.isContinuous = true
+        picker.isEnabled = context.environment.isEnabled
+        picker.dateValue = Day.toLocal(day)
+        picker.setContentHuggingPriority(.required, for: .horizontal)
+        picker.setContentHuggingPriority(.required, for: .vertical)
+        picker.target = context.coordinator
+        picker.action = #selector(Coordinator.changed(_:))
+        context.coordinator.lastReportedDay = day
+        context.coordinator.lastFocusTrigger = focusDayTrigger
+        return picker
+    }
+
+    func updateNSView(_ nsView: DayFocusNSDatePicker, context: Context) {
+        context.coordinator.parent = self
+        nsView.isEnabled = context.environment.isEnabled
+        if context.coordinator.lastReportedDay != day || Day.normalize(nsView.dateValue) != day {
+            context.coordinator.lastReportedDay = day
+            let local = Day.toLocal(day)
+            if Day.normalize(nsView.dateValue) != day {
+                nsView.dateValue = local
+            }
+        }
+        if context.coordinator.lastFocusTrigger != focusDayTrigger {
+            context.coordinator.lastFocusTrigger = focusDayTrigger
+            nsView.focusDay()
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: DayFocusNSDatePicker, context: Context) -> CGSize? {
+        nsView.intrinsicContentSize
+    }
+
+    final class Coordinator: NSObject {
+        var parent: DayDatePicker
+        var lastReportedDay: Date?
+        var lastFocusTrigger = 0
+
+        init(_ parent: DayDatePicker) { self.parent = parent }
+
+        @objc func changed(_ sender: DayFocusNSDatePicker) {
+            let normalized = Day.normalize(sender.dateValue)
+            lastReportedDay = normalized
+            if parent.day != normalized {
+                parent.day = normalized
+            }
+        }
+    }
+}
+
+final class DayFocusNSDatePicker: NSDatePicker {
+    private var suppressAction = false
+    private var pendingFocusDay = false
+
+    override func sendAction(_ action: Selector?, to target: Any?) -> Bool {
+        guard !suppressAction else { return false }
+        return super.sendAction(action, to: target)
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil && pendingFocusDay {
+            pendingFocusDay = false
+            DispatchQueue.main.async { [weak self] in self?.performFocusDay() }
+        }
+    }
+
+    /// Makes the date picker first responder and highlights the calendar day subfield
+    /// rather than defaulting to the first subfield (month in US locales).
+    func focusDay() {
+        guard isEnabled else { return }
+        if window != nil {
+            performFocusDay()
+        } else {
+            pendingFocusDay = true
+        }
+    }
+
+    private func performFocusDay() {
+        guard isEnabled, let window else { return }
+        // Reset any previously remembered subfield (e.g. year) back to subfield 0 before stepping to day.
+        datePickerElements = .yearMonth
+        datePickerElements = .yearMonthDay
+        guard window.makeFirstResponder(self) else { return }
+        let steps = Self.daySubfieldIndex(for: locale ?? .autoupdatingCurrent)
+        let rightChar = String(UnicodeScalar(NSRightArrowFunctionKey)!)
+        for _ in 0..<steps {
+            guard let event = NSEvent.keyEvent(
+                with: .keyDown,
+                location: .zero,
+                modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber,
+                context: nil,
+                characters: rightChar,
+                charactersIgnoringModifiers: rightChar,
+                isARepeat: false,
+                keyCode: 124
+            ) else { break }
+            super.keyDown(with: event)
+        }
+    }
+
+    /// Flushes any buffered single-digit day entry (e.g. typing "2" then immediately clicking Save).
+    func commitPendingEdit() {
+        guard let window, window.firstResponder === self else { return }
+        window.makeFirstResponder(nil)
+    }
+
+    /// Discards any buffered digit without firing the change action and restores the original date.
+    func discardPendingEdit(restoring date: Date) {
+        suppressAction = true
+        if window?.firstResponder === self {
+            window?.makeFirstResponder(nil)
+        }
+        dateValue = date
+        suppressAction = false
+    }
+
+    /// Returns the 0-based position of the day component in the locale's short date order
+    /// (e.g. 1 for M/d/y in en_US, 0 for d/M/y in en_GB, 2 for y/M/d in ja_JP).
+    static func daySubfieldIndex(for locale: Locale = .autoupdatingCurrent) -> Int {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateStyle = .short
+        formatter.timeStyle = .none
+        let format = formatter.dateFormat
+            ?? DateFormatter.dateFormat(fromTemplate: "yMd", options: 0, locale: locale)
+            ?? "M/d/y"
+        var seen: [Character] = []
+        var inQuotes = false
+        for ch in format {
+            if ch == "'" { inQuotes.toggle(); continue }
+            if inQuotes { continue }
+            let kind: Character? = switch ch {
+            case "y", "Y", "u": "y"
+            case "M", "L": "M"
+            case "d": "d"
+            default: nil
+            }
+            if let kind, !seen.contains(kind) { seen.append(kind) }
+        }
+        return seen.firstIndex(of: "d") ?? 1
     }
 }
