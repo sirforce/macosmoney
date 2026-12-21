@@ -2,6 +2,14 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.13.2] - 2026-12-21
+
+### Fixed
+- **Faster Bills & Deposits Register Entry (`BillsView.swift`):**
+  - Updated `EnterBillSheet` so initial focus goes to **Amount** instead of the date picker, ensuring pressing **Return** or keypad **Enter** immediately submits the entry (matching the **Enter** button) instead of popping open the calendar, and guarded against double submission.
+  - Wired **Esc** (`.onExitCommand` + `.cancelAction`) to cancel and close the entry modal without adding a transaction.
+  - Automatically selects the next active bill at the top (or the next bill at the same list slot when working further down) after entering or skipping a bill from the modal so consecutive bills and deposits can be entered efficiently.
+
 ## [0.13.1] - 2026-12-09
 
 ### Fixed

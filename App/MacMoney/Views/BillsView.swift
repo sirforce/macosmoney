@@ -10,6 +10,7 @@ struct BillsView: View {
     @State private var selection: PersistentIdentifier?
     @State private var sortOrder = [KeyPathComparator(\BillRow.nextDue)]
     @State private var entering: Bill?
+    @State private var enteringIndex = 0
     @State private var showPreload = false
     @State private var showInspector = true
     @State private var pendingDelete: Bill?
@@ -57,18 +58,18 @@ struct BillsView: View {
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
             if let id = ids.first, let bill = bills.first(where: { $0.persistentModelID == id }), bill.isActive {
-                Button("Enter in Register…") { entering = bill }
+                Button("Enter in Register…") { beginEntering(bill) }
                 Button("Skip This Occurrence") { BillStore(context: context).skip(bill) }
                 Divider()
                 Button("Delete Bill…", role: .destructive) { pendingDelete = bill }
             }
         } primaryAction: { ids in
-            if let id = ids.first, let bill = bills.first(where: { $0.persistentModelID == id }), bill.isActive { entering = bill }
+            if let id = ids.first, let bill = bills.first(where: { $0.persistentModelID == id }), bill.isActive { beginEntering(bill) }
         }
         .inspector(isPresented: $showInspector) {
             Group {
                 if let selected {
-                    BillEditor(bill: selected, onEnter: { entering = selected })
+                    BillEditor(bill: selected, onEnter: { beginEntering(selected) })
                         .id(selected.persistentModelID)
                 } else {
                     ContentUnavailableView("Select a bill", systemImage: "calendar.badge.clock",
@@ -91,7 +92,11 @@ struct BillsView: View {
                 Button { showInspector.toggle() } label: { Label("Details", systemImage: "sidebar.trailing") }
             }
         }
-        .sheet(item: $entering) { EnterBillSheet(bill: $0) }
+        .sheet(item: $entering) { bill in
+            EnterBillSheet(bill: bill) {
+                selection = Self.nextSelection(afterEnteringAt: enteringIndex, in: rows)
+            }
+        }
         .confirmationDialog("Delete this bill?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                             presenting: pendingDelete) { bill in
             Button("Delete", role: .destructive) {
@@ -103,6 +108,26 @@ struct BillsView: View {
             Text("\(bill.displayName) · \(Cents.string(bill.amountCents)) · \(bill.frequencyLabel)\n\nTransactions already entered from it stay in the register.")
         }
         .sheet(isPresented: $showPreload) { PreloadBillsSheet() }
+    }
+
+    private func beginEntering(_ bill: Bill) {
+        enteringIndex = rows.firstIndex { $0.id == bill.persistentModelID } ?? 0
+        entering = bill
+    }
+
+    /// Picks the next bill to select after entering or skipping the bill that was at `previousIndex`.
+    /// When working from the top of the due-date list (`previousIndex == 0`), this selects
+    /// the new top active bill; when working further down, it stays at that slot.
+    static func nextSelection(afterEnteringAt previousIndex: Int, in rows: [BillRow]) -> PersistentIdentifier? {
+        guard !rows.isEmpty else { return nil }
+        let start = min(max(0, previousIndex), rows.count - 1)
+        if let active = rows[start...].first(where: { $0.bill.isActive }) {
+            return active.id
+        }
+        if let active = rows.first(where: { $0.bill.isActive }) {
+            return active.id
+        }
+        return rows[start].id
     }
 
     private func newBill() {
@@ -325,8 +350,13 @@ struct EnterBillSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     let bill: Bill
+    var onEntered: () -> Void = {}
     @State private var draft = EntryDraft()
     @State private var error: String?
+    @State private var didSubmit = false
+    @FocusState private var focus: Field?
+
+    private enum Field { case amount, number, memo }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -335,27 +365,54 @@ struct EnterBillSheet: View {
             Form {
                 DatePicker("Date", selection: Binding(get: { Day.toLocal(draft.date) }, set: { draft.date = Day.normalize($0) }),
                            displayedComponents: .date)
-                TextField("Amount", text: $draft.amount).monospacedDigit()
+                TextField("Amount", text: $draft.amount)
+                    .monospacedDigit()
+                    .focused($focus, equals: .amount)
+                    .onSubmit { submit() }
                 TextField("Number", text: $draft.number)
+                    .focused($focus, equals: .number)
+                    .onSubmit { submit() }
                 TextField("Memo", text: $draft.memo)
+                    .focused($focus, equals: .memo)
+                    .onSubmit { submit() }
                 Toggle("Flag (auto-pay scheduled)", isOn: $draft.isFlagged)
             }
             if let error { Text(error).foregroundStyle(.red) }
             HStack {
-                Button("Skip This One") { BillStore(context: context).skip(bill); dismiss() }
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Enter") {
-                    do { try BillStore(context: context).enter(bill, as: draft); dismiss() }
-                    catch { self.error = error.localizedDescription }
+                Button("Skip This One") {
+                    BillStore(context: context).skip(bill)
+                    onEntered()
+                    dismiss()
                 }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                Spacer()
+                Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Enter") { submit() }
+                    .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.borderedProminent)
             }
         }
+        .defaultFocus($focus, .amount)
+        .onExitCommand { dismiss() }
         .padding(24)
         .frame(width: 440)
-        .onAppear { draft = BillStore(context: context).draft(for: bill) }
+        .onAppear {
+            draft = BillStore(context: context).draft(for: bill)
+            focus = .amount
+            DispatchQueue.main.async { focus = .amount }
+        }
+    }
+
+    private func submit() {
+        guard !didSubmit else { return }
+        do {
+            try BillStore(context: context).enter(bill, as: draft)
+            didSubmit = true
+            onEntered()
+            dismiss()
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
 

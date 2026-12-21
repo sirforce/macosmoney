@@ -2,6 +2,11 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.13.2
+
+- **Faster Keyboard Flow in Bills & Deposits:** Pressing **Return** or **Enter** in the "Enter in Register" modal now enters the bill immediately instead of opening the date picker calendar, and pressing **Esc** cancels the modal cleanly.
+- **Automatic Next-Bill Selection:** After adding a bill or deposit to its register, Bills & Deposits now automatically selects the next entry at the top of the list so you can work through upcoming bills and deposits back-to-back without re-selecting each row.
+
 ## 0.13.1
 
 - **Multi-Mac Backups in Shared Folders:** New backups now include the Mac's name in the filename and show a **Mac** column in **File ▸ Backups…** (and in the **Restore Backup** sheet) so you can immediately tell which Mac created each backup when sharing an iCloud Drive folder. Older backups remain fully compatible.
