@@ -6,6 +6,20 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.13.2</title>
+      <pubDate>Mon, 21 Dec 2026 14:34:58 GMT</pubDate>
+      <sparkle:version>26</sparkle:version>
+      <sparkle:shortVersionString>0.13.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Faster Keyboard Flow in Bills &amp; Deposits:</b> Pressing <b>Return</b> or <b>Enter</b> in the "Enter in Register" modal now enters the bill immediately instead of opening the date picker calendar, and pressing <b>Esc</b> cancels the modal cleanly.</li>
+<li><b>Automatic Next-Bill Selection:</b> After adding a bill or deposit to its register, Bills &amp; Deposits now automatically selects the next entry at the top of the list so you can work through upcoming bills and deposits back-to-back without re-selecting each row.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.13.2/MacMoney-0.13.2.dmg" length="17045630" type="application/octet-stream" sparkle:edSignature="OckmTtHDSsYKtB0uJSkSe0LGVsz24NGQHQJbcfxkZRNNMezm/Ya92jzoJVSyFYlh7B9Ymfx4EYwxDeQnLv5OAA=="/>
+    </item>
+    <item>
       <title>MacMoney 0.13.1</title>
       <pubDate>Wed, 09 Dec 2026 05:41:52 GMT</pubDate>
       <sparkle:version>22</sparkle:version>
