@@ -6,6 +6,19 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.13.3</title>
+      <pubDate>Mon, 21 Dec 2026 16:24:20 GMT</pubDate>
+      <sparkle:version>28</sparkle:version>
+      <sparkle:shortVersionString>0.13.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Faster Date Editing in Account Registers:</b> Double-clicking a transaction's <b>Date</b> in the register now jumps straight into the date field with the <b>calendar day</b> highlighted and ready to edit, so you can type a new day or use the ↑/↓ keys without stepping past the month first (and still use ←/→ when you want to change the month or year).</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.13.3/MacMoney-0.13.3.dmg" length="17056722" type="application/octet-stream" sparkle:edSignature="twP4Mv29okQ2un/EEpIjC7a2EztKaMgC5JTsfrwQXK7CuKTRrj9OCioxN/dwcGQV29z7dUMyoyYWvI0hg0JgAw=="/>
+    </item>
+    <item>
       <title>MacMoney 0.13.2</title>
       <pubDate>Mon, 21 Dec 2026 14:34:58 GMT</pubDate>
       <sparkle:version>26</sparkle:version>
