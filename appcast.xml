@@ -6,6 +6,24 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.14.1</title>
+      <pubDate>Tue, 22 Dec 2026 19:37:18 GMT</pubDate>
+      <sparkle:version>34</sparkle:version>
+      <sparkle:shortVersionString>0.14.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<p>Everything released today, 0.14.0 and 0.14.1, in one place:</p>
+<ul>
+<li><b>Assign Business, Schedule C Line and Category from Tags:</b> In <b>Tags ▸ By Tag</b>, select one or more rows and right-click to set their <b>Business</b>, <b>Schedule C Line</b> or <b>Category</b>. It works on register transactions and purchase items together, and <b>⌘Z</b> undoes the change for the whole selection. Category applies to register transactions only; splits, transfers and closed accounts are left alone.</li>
+<li><b>Schedule C Line Column in Tags:</b> The By Tag list has a new <b>Line</b> column. An orange dash marks a business row that has no line yet.</li>
+<li><b>Alternative Amazon Order Extractor Import:</b> <b>Import Amazon Orders…</b> (and window drag-and-drop) now automatically detects and imports exports from the Amazon Order Extractor (<code>orders.json</code>, or <code>orders.csv</code>/<code>items.csv</code> fallback, or the output folder) alongside Amazon's official "Request Your Data" (<code>Your Orders</code>) export.</li>
+<li><b>Cross-Format Duplicate Prevention:</b> Orders are matched by Amazon Order ID in both directions—whether you import Amazon's official export first and the extractor later, or the extractor first and Amazon's official export later—so overlapping orders (including multi-shipment orders) are never duplicated and your existing business/personal tags, notes, and charge links stay untouched. Cancelled and <code>$0</code> orders are skipped automatically.</li>
+<li><b>Accurate Item Totals &amp; Automatic Invoice Receipts:</b> Order-level tax, shipping, and discounts from the extractor are allocated proportionally across items so totals match card charges for automatic linking. Local PDF invoices (falling back to HTML) downloaded by the extractor are automatically attached as receipt links on both newly imported and matching already-imported orders without duplicating attachments.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.14.1/MacMoney-0.14.1.dmg" length="17177462" type="application/octet-stream" sparkle:edSignature="DE1it7pq+42pSpXvPUjG57GPh+E/N6ZFvy+31eoLPELz/K5Cc2KLc8IKHvWyCfwQDF+p8GBj1mzs+YvkAtLkCg=="/>
+    </item>
+    <item>
       <title>MacMoney 0.14.0</title>
       <pubDate>Tue, 22 Dec 2026 17:47:58 GMT</pubDate>
       <sparkle:version>30</sparkle:version>
