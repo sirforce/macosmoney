@@ -10,7 +10,7 @@
     "Everything stays on the Mac. Financial data never leaves your computer (the only optional network check is Sparkle checking GitHub for updates), the data is a standard SQLite file, and backups are verified, labeled per Mac, and can be encrypted."
   ],
   "status": "Pre-release",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "updated": "2026-12-22",
   "started": "2026-10",
   "platform": "macOS 26 (Tahoe) or later",
@@ -39,11 +39,11 @@
   "stats": [
     {
       "label": "Swift in the app",
-      "value": "about 19,700 lines"
+      "value": "about 19,900 lines"
     },
     {
       "label": "Unit tests",
-      "value": "98"
+      "value": "100"
     },
     {
       "label": "Data models",
@@ -111,6 +111,7 @@
       "summary": "Cross-cutting colored tags for both purchase items and register transactions.",
       "points": [
         "Dedicated Tags page with sortable All Tags overview table and By Tag explorer",
+        "Right-click one or more tagged rows to set Business, Schedule C line or Category, with one ⌘Z for the whole selection",
         "Create, rename, recolor, annotate, merge, and delete tags, or create tags inline while reviewing",
         "Multi-tag filtering (Match Any / Match All / Untagged) and sortable tag pill columns everywhere",
         "Deduplicated totals when both a linked charge and its purchase items carry the same tag"

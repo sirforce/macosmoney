@@ -2,6 +2,11 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.14.1] - 2026-12-22
+
+### Added
+- **Assign from the Tags page (`TagsView.swift`, `TaggedBulkEdit.swift`):** right-click one or more rows in **Tags ▸ By Tag** to set **Business**, **Schedule C Line** or **Category** (category on register transactions only), with one `⌘Z` for the whole selection, plus a new **Line** column.
+
 ## [0.14.0] - 2026-12-22
 
 ### Added

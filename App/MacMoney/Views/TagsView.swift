@@ -352,6 +352,7 @@ struct TagsView: View {
 private struct TagDetailView: View {
     @Environment(\.modelContext) private var context
     @Environment(LedgerIndex.self) private var index
+    @Environment(\.undoManager) private var undoManager
     @Bindable var tag: Tag
     let allTags: [Tag]
     let purchases: [Purchase]
@@ -395,6 +396,8 @@ private struct TagDetailView: View {
         let detail: String
         let account: String
         let businessName: String
+        /// Schedule C line code ("" = not a business row, "—" = business row with no line yet).
+        let line: String
         let amountCents: Int
         let tagIDs: Set<UUID>
         let tagNames: [String]
@@ -420,7 +423,7 @@ private struct TagDetailView: View {
                     rows: computed.rows,
                     columns: columns(),
                     selection: $selection,
-                    autosave: "TagsItems",
+                    autosave: "TagsItems.v2",
                     defaultSort: ("Date", false),
                     menu: { menu(for: $0, rows: computed.rows) },
                     onDoubleClick: { r in navigate(to: r) }
@@ -554,7 +557,9 @@ private struct TagDetailView: View {
     private func menu(for ids: Set<String>, rows: [TaggedRow]) -> [FastMenuItem] {
         let picked = rows.filter { ids.contains($0.id) }
         guard !picked.isEmpty else { return [] }
-        var items: [FastMenuItem] = [
+        var items: [FastMenuItem] = assignmentMenus(for: picked)
+        if !items.isEmpty { items.append(.separator) }
+        items += [
             .button("Remove “\(tag.name)” from Selected") {
                 toggleTag(on: ids, rows: rows, tagID: tag.uuid, add: false)
                 selection.subtract(ids)
@@ -577,6 +582,73 @@ private struct TagDetailView: View {
             ) { navigate(to: only) })
         }
         return items
+    }
+
+    /// Business, Schedule C Line and Category submenus. Rows from read-only accounts are left alone.
+    private func assignmentMenus(for picked: [TaggedRow]) -> [FastMenuItem] {
+        let itemsByUUID = Dictionary(purchases.flatMap { $0.items ?? [] }.map { ($0.uuid, $0) }, uniquingKeysWith: { a, _ in a })
+        var entries: [Entry] = []
+        var purchaseItems: [PurchaseItem] = []
+        for row in picked {
+            switch row.kind {
+            case .purchaseItem(_, let uuid): if let item = itemsByUUID[uuid] { purchaseItems.append(item) }
+            case .entry(let id, _): if let entry = context.model(for: id) as? Entry { entries.append(entry) }
+            }
+        }
+        let edit = TaggedBulkEdit(entries: entries, items: purchaseItems, context: context, undoManager: undoManager)
+        guard edit.count > 0 else { return [] }
+
+        func state(_ total: Int, _ hits: Int) -> NSControl.StateValue {
+            hits == 0 ? .off : (hits == total ? .on : .mixed)
+        }
+        func state(entry: (Entry) -> Bool, item: (PurchaseItem) -> Bool) -> NSControl.StateValue {
+            state(edit.count, edit.entries.filter(entry).count + edit.items.filter(item).count)
+        }
+        /// "Business", or "Business (3 of 5)" when some of the selection can't be changed.
+        func title(_ name: String, _ n: Int) -> String {
+            n == picked.count ? name : "\(name) (\(n) of \(picked.count))"
+        }
+
+        var menus: [FastMenuItem] = []
+        let active = businesses.active
+        if !active.isEmpty {
+            menus.append(.submenu(title("Business", edit.count), active.map { b in
+                .button(b.name, state: state(entry: { $0.business?.uuid == b.uuid && !$0.isPersonal },
+                                             item: { $0.businessUUID == b.uuid })) { edit.setBusiness(b) }
+            } + [
+                .separator,
+                .button("Personal", state: state(entry: { $0.isPersonal }, item: { $0.tag == .personal })) { edit.setPersonal() },
+                .button(edit.items.isEmpty ? "Account Default" : (edit.entries.isEmpty ? "Not Reviewed" : "Account Default / Not Reviewed"),
+                        state: state(entry: { $0.business == nil && !$0.isPersonal }, item: { $0.tag == .untagged })) { edit.clearBusiness() },
+            ]))
+        }
+
+        // Purchase items are spending, so income lines are offered only for transactions.
+        let parts: [TaxLine.Part] = edit.items.isEmpty ? [.income, .expenses, .cogs, .other] : [.expenses, .cogs, .other]
+        menus.append(.submenu(title("Schedule C Line", edit.count), [
+            .button(edit.items.isEmpty ? "Use category's line" : (edit.entries.isEmpty ? "No Line" : "Clear Line")) { edit.setTaxLine(nil) },
+            .separator,
+        ] + parts.flatMap { part in
+            TaxLine.allCases.filter { $0.part == part }.map { line in
+                FastMenuItem.button(line.label, state: state(entry: { $0.taxLine == line }, item: { $0.taxLine == line })) {
+                    edit.setTaxLine(line)
+                }
+            }
+        }))
+
+        let targets = edit.categorizable
+        if !targets.isEmpty && !index.categoryNames.isEmpty {
+            let counts = Dictionary(grouping: targets, by: { $0.category?.fullName ?? "" }).mapValues(\.count)
+            menus.append(.submenu(title("Category", targets.count), [
+                .button("None", state: state(targets.count, counts[""] ?? 0)) { edit.setCategory(nil) },
+                .separator,
+            ] + index.categoryNames.map { name in
+                .button(name, state: state(targets.count, counts[name] ?? 0)) {
+                    if let category = EntryStore(context: context).category(named: name) { edit.setCategory(category) }
+                }
+            }))
+        }
+        return menus
     }
 
     private func toggleTag(on ids: Set<String>, rows: [TaggedRow], tagID: UUID, add: Bool) {
@@ -653,6 +725,7 @@ private struct TagDetailView: View {
                         detail: item.name,
                         account: acct,
                         businessName: bizName,
+                        line: item.isPersonal ? "" : (item.taxLineRaw ?? (item.businessUUID != nil ? "—" : "")),
                         amountCents: signed,
                         tagIDs: item.tags,
                         tagNames: names,
@@ -678,6 +751,7 @@ private struct TagDetailView: View {
                     detail: r.category.isEmpty ? r.memo : r.category,
                     account: r.accountName,
                     businessName: r.isPersonal ? "Personal" : r.business,
+                    line: lineText(r),
                     amountCents: r.amount,
                     tagIDs: r.tagIDs,
                     tagNames: r.tagNames,
@@ -689,6 +763,12 @@ private struct TagDetailView: View {
         }
 
         return (rows, purchaseCount, entryCount, netCents, dedupCount)
+    }
+
+    private func lineText(_ r: EntryRow) -> String {
+        if r.isPersonal || r.isTransfer { return "" }
+        if r.business.isEmpty { return r.taxLineExplicit ? r.taxLine : "" }
+        return r.taxLine.isEmpty ? "—" : r.taxLine
     }
 
     private func matchesScope(businessUUID: UUID?, isPersonal: Bool) -> Bool {
@@ -730,6 +810,11 @@ private struct TagDetailView: View {
                 FastCellStyle(color: r.businessName.isEmpty || r.businessName == "Personal" ? .secondaryLabelColor : nil)
             }
             .sortedText { $0.businessName },
+            FastColumn("Line", width: 52, min: 38, help: "Schedule C line") { $0.line } style: { r in
+                FastCellStyle(color: r.line == "—" ? .systemOrange : .secondaryLabelColor,
+                              tooltip: r.line == "—" ? "No Schedule C line yet" : TaxLine(rawValue: r.line)?.label)
+            }
+            .sortedText { $0.line },
             FastColumn("Tags", width: 175, min: 80) { $0.tagNames.joined(separator: ", ") } style: { r in
                 FastCellStyle(tags: TagMenuBuilder.pills(for: r.tagIDs, lookup: lookup), tooltip: r.tagNames.joined(separator: ", "))
             }

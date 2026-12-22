@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.14.0 |
+| **Status** | Pre-release, version 0.14.1 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -31,8 +31,8 @@ Everything stays on the Mac. Financial data never leaves your computer (the only
 
 | | |
 |---|---|
-| Swift in the app | about 19,700 lines |
-| Unit tests | 98 |
+| Swift in the app | about 19,900 lines |
+| Unit tests | 100 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
@@ -86,6 +86,7 @@ What was bought, item by item, linked to the charge that paid for it.
 
 Cross-cutting colored tags for both purchase items and register transactions.
 
+- Right-click one or more tagged rows to set Business, Schedule C line or Category, with one ⌘Z for the whole selection
 - Dedicated **Tags** page with a sortable **All Tags** overview table and **By Tag** explorer
 - Create, rename, recolor, annotate, merge, and delete tags; add or create tags inline while reviewing items
 - Multi-tag filtering (Match Any / Match All / Untagged) and sortable tag pill columns across Registers, Purchases, Find, Payees, Schedule C, and Profit & Loss

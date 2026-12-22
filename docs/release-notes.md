@@ -2,6 +2,16 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.14.1
+
+Everything released today, 0.14.0 and 0.14.1, in one place:
+
+- **Assign Business, Schedule C Line and Category from Tags:** In **Tags ▸ By Tag**, select one or more rows and right-click to set their **Business**, **Schedule C Line** or **Category**. It works on register transactions and purchase items together, and **⌘Z** undoes the change for the whole selection. Category applies to register transactions only; splits, transfers and closed accounts are left alone.
+- **Schedule C Line Column in Tags:** The By Tag list has a new **Line** column. An orange dash marks a business row that has no line yet.
+- **Alternative Amazon Order Extractor Import:** **Import Amazon Orders…** (and window drag-and-drop) now automatically detects and imports exports from the Amazon Order Extractor (`orders.json`, or `orders.csv`/`items.csv` fallback, or the output folder) alongside Amazon's official "Request Your Data" (`Your Orders`) export.
+- **Cross-Format Duplicate Prevention:** Orders are matched by Amazon Order ID in both directions—whether you import Amazon's official export first and the extractor later, or the extractor first and Amazon's official export later—so overlapping orders (including multi-shipment orders) are never duplicated and your existing business/personal tags, notes, and charge links stay untouched. Cancelled and `$0` orders are skipped automatically.
+- **Accurate Item Totals & Automatic Invoice Receipts:** Order-level tax, shipping, and discounts from the extractor are allocated proportionally across items so totals match card charges for automatic linking. Local PDF invoices (falling back to HTML) downloaded by the extractor are automatically attached as receipt links on both newly imported and matching already-imported orders without duplicating attachments.
+
 ## 0.14.0
 
 - **Alternative Amazon Order Extractor Import:** **Import Amazon Orders…** (and window drag-and-drop) now automatically detects and imports exports from the Amazon Order Extractor (`orders.json`, or `orders.csv`/`items.csv` fallback, or the output folder) alongside Amazon's official "Request Your Data" (`Your Orders`) export.

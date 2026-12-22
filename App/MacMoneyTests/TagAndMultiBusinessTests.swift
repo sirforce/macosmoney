@@ -86,6 +86,71 @@ final class TagAndMultiBusinessTests: XCTestCase {
         XCTAssertEqual(e.tags, [tag.uuid])
     }
 
+    func testTaggedBulkEditChangesMixedSelectionWithOneUndo() throws {
+        let biz = Business(name: "Studio"); ctx.insert(biz)
+        let acct = Account(name: "Card", kind: .creditCard); ctx.insert(acct)
+        let savings = Account(name: "Savings"); ctx.insert(savings)
+        let e = Entry(account: acct, date: Day.today, amountCents: -2000); ctx.insert(e)
+        let transfer = Entry(account: acct, date: Day.today, amountCents: -900); ctx.insert(transfer)
+        transfer.transferAccount = savings
+        let p = Purchase(vendor: "Shop", date: Day.today); ctx.insert(p)
+        let bare = PurchaseItem(name: "Cable", amountCents: 2500); ctx.insert(bare); bare.purchase = p
+        let lined = PurchaseItem(name: "Ad", amountCents: 1500); ctx.insert(lined); lined.purchase = p
+        lined.taxLine = .advertising
+        let category = MacMoney.Category(name: "Music"); ctx.insert(category)
+        try ctx.save()
+
+        let undo = UndoManager()
+        let edit = TaggedBulkEdit(entries: [e, transfer], items: [bare, lined], context: ctx, undoManager: undo)
+
+        edit.setBusiness(biz)
+        XCTAssertEqual(e.business?.uuid, biz.uuid)
+        XCTAssertNil(e.taxLine, "transactions keep using their category's line")
+        XCTAssertEqual(bare.businessUUID, biz.uuid)
+        XCTAssertEqual(bare.taxLine, .supplies, "a missing line is suggested, as in Purchases")
+        XCTAssertEqual(lined.taxLine, .advertising, "a line already chosen is kept")
+
+        undo.undo()
+        XCTAssertNil(e.business)
+        XCTAssertNil(bare.businessUUID)
+        XCTAssertNil(bare.taxLine)
+        XCTAssertFalse(undo.canUndo, "transactions and items share one undo step")
+        undo.redo()
+        XCTAssertEqual(e.business?.uuid, biz.uuid)
+        XCTAssertEqual(bare.businessUUID, biz.uuid)
+
+        edit.setTaxLine(.office)
+        XCTAssertEqual([e.taxLine, bare.taxLine, lined.taxLine], [.office, .office, .office])
+        edit.setPersonal()
+        XCTAssertTrue(e.isPersonal && bare.isPersonal && e.business == nil && bare.businessUUID == nil)
+        edit.clearBusiness()
+        XCTAssertTrue(!e.isPersonal && bare.tag == .untagged)
+
+        edit.setCategory(category)
+        XCTAssertEqual(e.category?.name, "Music")
+        XCTAssertNil(transfer.category, "transfers don't take a category")
+    }
+
+    func testTaggedBulkEditUndoesItemsAloneAndSkipsReadOnlyAccounts() throws {
+        let biz = Business(name: "Studio"); ctx.insert(biz)
+        let closed = Account(name: "Old Card", kind: .creditCard); ctx.insert(closed)
+        closed.isClosed = true
+        let old = Entry(account: closed, date: Day.today, amountCents: -700); ctx.insert(old)
+        let p = Purchase(vendor: "Shop", date: Day.today); ctx.insert(p)
+        let item = PurchaseItem(name: "Strings", amountCents: 1200); ctx.insert(item); item.purchase = p
+        try ctx.save()
+        XCTAssertTrue(closed.isReadOnly)
+
+        let undo = UndoManager()
+        let edit = TaggedBulkEdit(entries: [old], items: [item], context: ctx, undoManager: undo)
+        XCTAssertEqual(edit.count, 1)
+        edit.setBusiness(biz)
+        XCTAssertNil(old.business)
+        XCTAssertEqual(item.businessUUID, biz.uuid)
+        undo.undo()
+        XCTAssertEqual(item.tag, .untagged)
+    }
+
     func testMultiBusinessPurchaseItemsScheduleCAndLinkedChargeDate() throws {
         let sax = Business(name: "Sax")
         let sfe = Business(name: "Sir Force Experience")

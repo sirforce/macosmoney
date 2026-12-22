@@ -160,6 +160,16 @@ Flags work like Money's "flag for follow-up":
 - The status line shows the number of matches and their net total.
 - **Double-click** a result to open it in its register.
 
+## Tags
+
+**Tags** in the sidebar lists everything that carries a tag, both register transactions and purchase items. In **By Tag**, select one or more rows (⇧-click, ⌘-click or ⌘A) and right-click:
+
+- **Business ▸** assigns them to a business, marks them personal, or clears the choice. A purchase item without a Schedule C line gets a suggested one, as it does in Purchases.
+- **Schedule C Line ▸** sets or clears the line. The **Line** column shows it; an orange dash means a business row has no line yet.
+- **Category ▸** sets the category on register transactions. Purchase items, splits and transfers are left alone.
+- The menu says, for example, *Category (3 of 5)* when only some of the selected rows can change. Transactions in closed accounts are never changed.
+- **⌘Z** undoes any of these for the whole selection.
+
 ## Payees and Deposit Sources
 
 Both pages share a layout: a list on the left and a report on the right.
