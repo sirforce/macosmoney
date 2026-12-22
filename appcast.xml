@@ -6,6 +6,20 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.15.1</title>
+      <pubDate>Tue, 22 Dec 2026 22:37:59 GMT</pubDate>
+      <sparkle:version>42</sparkle:version>
+      <sparkle:shortVersionString>0.15.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Delete a Vehicle:</b> In <b>Vehicles &amp; Mileage</b>, select a vehicle and click the trash button, or right-click it and choose <b>Delete Vehicle…</b>. MacMoney tells you which trips and transactions are attached, and backs up first if there are any. Transactions assigned to the vehicle stay with the business, but need a Schedule C line.</li>
+<li><b>Mark Inactive from the List:</b> Right-click a vehicle to mark it inactive or active. Inactive vehicles are labeled in the list and keep their history.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.15.1/MacMoney-0.15.1.dmg" length="17501548" type="application/octet-stream" sparkle:edSignature="otXM8m/nxxgACyqUlkQ1IjYA8Ib7yQN2XhSKkJDBkByo1PzqMpLQWGpRETVKn32BXZqVn7gajWF6UlA6kGm3Bg=="/>
+    </item>
+    <item>
       <title>MacMoney 0.15.0</title>
       <pubDate>Tue, 22 Dec 2026 22:25:04 GMT</pubDate>
       <sparkle:version>40</sparkle:version>
