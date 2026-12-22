@@ -6,6 +6,21 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.14.3</title>
+      <pubDate>Tue, 22 Dec 2026 21:47:25 GMT</pubDate>
+      <sparkle:version>38</sparkle:version>
+      <sparkle:shortVersionString>0.14.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Better Assets Screen:</b> The asset list now fills the window. Click a column heading to sort, search by name, method or notes, or show only assets that are <b>In Use</b>, <b>Retired</b> or <b>Over Cost</b>. Totals at the top show line 13 for the year, total cost, how much has been depreciated and how much is left.</li>
+<li><b>Easier to Read:</b> Retired assets are grayed out, estimates have an asterisk, amounts beyond an asset's cost are red, and a new <b>Method</b> column shows how each asset is depreciated.</li>
+<li><b>Vehicles &amp; Mileage Layout Fix:</b> The vehicle list and trip log now use the full height of the window too.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.14.3/MacMoney-0.14.3.dmg" length="17294978" type="application/octet-stream" sparkle:edSignature="Z/O8Uy8YkrFVmob0P4T9bOvF6f9VCEKvLPcrQ4MBzg/9k6xlNjLvpstHY0Ne/paeLbQjhDWFMdHvyorE0U6cCA=="/>
+    </item>
+    <item>
       <title>MacMoney 0.14.2</title>
       <pubDate>Tue, 22 Dec 2026 20:11:13 GMT</pubDate>
       <sparkle:version>36</sparkle:version>
