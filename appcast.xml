@@ -6,6 +6,22 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.14.2</title>
+      <pubDate>Tue, 22 Dec 2026 20:11:13 GMT</pubDate>
+      <sparkle:version>36</sparkle:version>
+      <sparkle:shortVersionString>0.14.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Import Assets from a Depreciation Schedule:</b> If a business already has equipment on a depreciation schedule, bring the whole list in at once. In the business's <b>Assets</b> tab, choose <b>Import ▸ Save CSV Template…</b>, fill it in, then <b>Import from CSV…</b>. A preview shows what's new, compares each year's total with line 13 on your return, and marks anything written off beyond its cost. MacMoney backs up first, and importing again updates the same assets instead of adding them twice.</li>
+<li><b>Estimated Depreciation:</b> Tick <b>Estimate</b> beside a year's amount when it's a projection. Line 13 details label it until you enter the filed figure.</li>
+<li><b>More Tax Prep Checks:</b> The Pre-Flight Audit now points out depreciation that is still an estimate, and assets depreciated by more than they cost.</li>
+<li><b>New Guide:</b> *Importing Assets and Depreciation* covers finding the right report, filling in the file and common mistakes such as missing Section 179 amounts.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.14.2/MacMoney-0.14.2.dmg" length="17283508" type="application/octet-stream" sparkle:edSignature="zu1X3nyH5M/Zim+mkx6xIyZ3RDpzRWFWDHLS35PrOMggoV2ZXOqUkJO1nbaZquLvY2L1eYXeXSSQsSxDcJWEBA=="/>
+    </item>
+    <item>
       <title>MacMoney 0.14.1</title>
       <pubDate>Tue, 22 Dec 2026 19:37:18 GMT</pubDate>
       <sparkle:version>34</sparkle:version>
