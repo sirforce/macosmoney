@@ -62,7 +62,8 @@ You can also tag one transaction at a time: right-click it in a register ▸ **B
    - **Standard mileage rate:** business miles × the IRS rate for the year, plus business parking and tolls.
    - **Actual expenses:** the vehicle's fuel, repairs, tires, insurance, registration, interest and so on, multiplied by the **business-use %** (business miles ÷ total miles). Lease payments go to line 20a.
 3. **Log trips** (date, miles, business / commuting / personal, purpose), or enter yearly odometer totals. Already use MileIQ? **Import from MileIQ…** brings in the drives; see [Importing Mileage from MileIQ](importing-mileage.md).
-4. Tag vehicle expenses: Tag Transactions ▸ **Vehicle**, or the transaction form's vehicle and expense type.
+4. **No longer using a vehicle?** Turn off **Active** to keep its history. To remove it and its trips, select it and click the trash button; transactions assigned to it stay with the business but need a Schedule C line.
+5. Tag vehicle expenses: Tag Transactions ▸ **Vehicle**, or the transaction form's vehicle and expense type.
 
 **IRS standard mileage rates** are editable under **IRS Rates…**. Each trip uses the rate for its date. Built-in values (cents per mile, from [irs.gov](https://www.irs.gov/tax-professionals/standard-mileage-rates); 2015–2020 are included too):
 

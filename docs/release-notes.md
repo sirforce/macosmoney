@@ -2,6 +2,11 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.15.1
+
+- **Delete a Vehicle:** In **Vehicles & Mileage**, select a vehicle and click the trash button, or right-click it and choose **Delete Vehicle…**. MacMoney tells you which trips and transactions are attached, and backs up first if there are any. Transactions assigned to the vehicle stay with the business, but need a Schedule C line.
+- **Mark Inactive from the List:** Right-click a vehicle to mark it inactive or active. Inactive vehicles are labeled in the list and keep their history.
+
 ## 0.15.0
 
 - **Import Drives from MileIQ:** In a business's **Vehicles & Mileage** tab, choose **Import from MileIQ…** and pick a report saved as CSV. Choose which vehicle each one belongs to, and check the drives and mileage totals before anything is saved. MacMoney backs up first.

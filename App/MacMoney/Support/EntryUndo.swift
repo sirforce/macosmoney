@@ -85,12 +85,15 @@ struct EntrySnapshot: Equatable {
         e.transferAccount = model(transferAccount)
         e.transferPeerUUID = transferPeerUUID
         e.billSeriesMoneyId = billSeriesMoneyId
-        e.business = model(business)
+        // The vehicle may have been deleted since. Its transactions were given its business then; keep that.
+        let car = vehicle.flatMap { id in (try? context.fetch(FetchDescriptor<Vehicle>()))?.first { $0.persistentModelID == id } }
+        let vehicleGone = vehicle != nil && car == nil
+        if !(vehicleGone && business == nil) { e.business = model(business) }
         e.isPersonal = isPersonal
         e.taxLineRaw = taxLineRaw
         e.businessPercent = businessPercent
-        e.vehicle = model(vehicle)
-        e.vehicleExpenseRaw = vehicleExpenseRaw
+        e.vehicle = car
+        e.vehicleExpenseRaw = vehicleGone ? nil : vehicleExpenseRaw
         e.billUUID = billUUID
         e.bankDescription = bankDescription
         e.tagUUIDs = tagUUIDs

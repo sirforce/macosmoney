@@ -2,6 +2,14 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.15.1] - 2026-12-22
+
+### Added
+- **Delete a vehicle (`Vehicle.delete(from:)`, `VehiclesView`):** from the trash button, the right-click menu or ⌫. It says which trips and transactions are attached, backs up first when there are any, and keeps assigned transactions in the business. The right-click menu also marks a vehicle inactive or active.
+
+### Fixed
+- Undoing an older transaction edit is safe after its vehicle has been deleted.
+
 ## [0.15.0] - 2026-12-22
 
 ### Added

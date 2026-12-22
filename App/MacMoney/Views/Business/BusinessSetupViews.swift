@@ -220,6 +220,7 @@ struct VehiclesView: View {
     @State private var picking = false
     @State private var plan: PlanBox?
     @State private var message: String?
+    @State private var deleting: Vehicle?
 
     private struct PlanBox: Identifiable {
         let id = UUID()
@@ -232,11 +233,26 @@ struct VehiclesView: View {
         HSplitView {
             VStack(spacing: 0) {
                 List(vehicles, selection: $selection) { v in
-                    Label(v.name, systemImage: "car").foregroundStyle(v.isActive ? .primary : .secondary)
+                    Label(v.isActive ? v.name : "\(v.name) (inactive)", systemImage: "car").foregroundStyle(v.isActive ? .primary : .secondary)
                 }
+                .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
+                    if let v = vehicles.first(where: { ids.contains($0.persistentModelID) }) {
+                        Button(v.isActive ? "Mark Inactive" : "Mark Active") { v.isActive.toggle(); try? context.save() }
+                        Divider()
+                        Button("Delete Vehicle…", role: .destructive) { deleting = v }
+                    }
+                }
+                .onDeleteCommand { deleting = vehicles.first { $0.persistentModelID == selection } }
                 VStack(alignment: .leading, spacing: 8) {
-                    Button { picking = true } label: { Label("Import from MileIQ…", systemImage: "square.and.arrow.down") }
-                        .help("Bring in drives from a MileIQ report saved as CSV. Importing again updates the same drives.")
+                    HStack {
+                        Button { picking = true } label: { Label("Import from MileIQ…", systemImage: "square.and.arrow.down") }
+                            .help("Bring in drives from a MileIQ report saved as CSV. Importing again updates the same drives.")
+                        Spacer(minLength: 0)
+                        Button { deleting = vehicles.first { $0.persistentModelID == selection } } label: { Label("Delete Vehicle", systemImage: "trash") }
+                            .labelStyle(.iconOnly)
+                            .disabled(!vehicles.contains { $0.persistentModelID == selection })
+                            .help("Delete the selected vehicle and its trips")
+                    }
                     HStack {
                         Button { addVehicle() } label: { Label("Add Vehicle", systemImage: "plus") }
                         Spacer()
@@ -272,13 +288,38 @@ struct VehiclesView: View {
                 message = summary
             }
         }
-        .alert("Import from MileIQ", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+        .confirmationDialog("Delete \(deleting?.name ?? "vehicle")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { v in
+            Button("Delete Vehicle", role: .destructive) { delete(v) }
+            if v.isActive { Button("Mark Inactive Instead") { v.isActive = false; try? context.save() } }
+        } message: { v in Text(deleteMessage(v)) }
+        .alert("Vehicles & Mileage", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK") {}
         } message: { Text(message ?? "") }
         .onAppear {
             if selection == nil { selection = vehicles.first?.persistentModelID }
             if DemoTour.preset("vehicles.import") != nil { plan = PlanBox(plan: MileageImport(csv: DemoTour.mileIQSample)) }
         }
+    }
+
+    private func deleteMessage(_ v: Vehicle) -> String {
+        let trips = v.trips?.count ?? 0, costs = v.entries?.count ?? 0
+        if trips == 0 && costs == 0 { return "It has no trips or transactions." }
+        var parts: [String] = []
+        if trips > 0 { parts.append("Its \(trips) trip\(trips == 1 ? "" : "s") will be deleted, and their miles come off Schedule C for every year.") }
+        if costs > 0 { parts.append("\(costs) transaction\(costs == 1 ? "" : "s") assigned to it will stay in \(business.name), but need a Schedule C line.") }
+        parts.append("MacMoney makes a backup first. To keep the history, mark it inactive instead.")
+        return parts.joined(separator: " ")
+    }
+
+    private func delete(_ v: Vehicle) {
+        do {
+            if !(v.trips ?? []).isEmpty || !(v.entries ?? []).isEmpty {
+                try context.save()
+                if FileManager.default.fileExists(atPath: Backup.storeURL.path) { try Backup.make(.manual) }
+            }
+            selection = vehicles.first { $0.persistentModelID != v.persistentModelID }?.persistentModelID   // close its form first
+            try v.delete(from: context)
+        } catch { message = error.localizedDescription }
     }
 
     private func addVehicle() {

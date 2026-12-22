@@ -135,6 +135,43 @@ final class MileageImportTests: XCTestCase {
         XCTAssertEqual(r.vehicles.first { $0.name == "Car" }?.standardMileageCents, 2_03 + 7_60)
     }
 
+    func testDeletingAVehicleKeepsItsCostsInTheBusiness() throws {
+        let plan = MileageImport(csv: report(first))
+        try plan.apply(to: biz, targets: ["Car": .new, "Van": .new], removeMissing: false, in: ctx)
+        let car = try XCTUnwrap(biz.vehicles?.first { $0.name == "Car" })
+        let card = Account(name: "Card", kind: .creditCard)
+        ctx.insert(card)
+        func cost(_ personal: Bool) -> Entry {
+            let e = Entry(account: card, date: Day.date(year: 2026, month: 3, day: 1), amountCents: -40_00)
+            ctx.insert(e)
+            e.vehicle = car
+            e.vehicleExpense = .fuel
+            e.isPersonal = personal
+            return e
+        }
+        let fuel = cost(false), mine = cost(true)
+        try ctx.save()
+        XCTAssertEqual(fuel.effectiveBusiness?.uuid, biz.uuid)
+
+        let undo = UndoManager()
+        EntryUndo.change("Flag", fuel, context: ctx, undoManager: undo) { $0.isFlagged = true }
+        try car.delete(from: ctx)
+        XCTAssertEqual(biz.vehicles?.map(\.name), ["Van"])
+        XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<MileageEntry>()), 1, "only the van's drive is left")
+        XCTAssertEqual(fuel.effectiveBusiness?.uuid, biz.uuid, "it had its business only through the vehicle")
+        XCTAssertNil(fuel.vehicle)
+        XCTAssertNil(fuel.vehicleExpense)
+        XCTAssertNil(mine.business)
+        let r = ScheduleCReport(business: biz, range: Day.date(year: 2026, month: 1, day: 1)...Day.date(year: 2026, month: 12, day: 31), context: ctx)
+        XCTAssertEqual(r.needsLine.map(\.cents), [40_00])
+
+        undo.undo()   // an edit from before the vehicle was deleted
+        XCTAssertFalse(fuel.isFlagged)
+        XCTAssertNil(fuel.vehicle)
+        XCTAssertNil(fuel.vehicleExpense)
+        XCTAssertEqual(fuel.effectiveBusiness?.uuid, biz.uuid)
+    }
+
     /// Reads a real report without saving anything: TEST_RUNNER_MACMONEY_MILEIQ_CSV=<path>.
     func testRealMileIQFile() throws {
         guard let path = ProcessInfo.processInfo.environment["MACMONEY_MILEIQ_CSV"] else { throw XCTSkip("no file given") }

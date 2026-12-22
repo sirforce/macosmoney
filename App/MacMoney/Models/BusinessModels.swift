@@ -203,6 +203,19 @@ final class Vehicle {
         set { methodRaw = newValue ? "standard" : "actual" }
     }
 
+    /// Deletes the vehicle and its trips. Transactions assigned to it stay with its business, which
+    /// they may have had only through the vehicle, and need a Schedule C line of their own.
+    @MainActor
+    func delete(from context: ModelContext) throws {
+        for e in entries ?? [] {
+            if e.business == nil && !e.isPersonal { e.business = business }
+            e.vehicle = nil
+            e.vehicleExpense = nil
+        }
+        context.delete(self)
+        try context.save()
+    }
+
     var yearTotals: [String: Int] {
         get { (try? JSONDecoder().decode([String: Int].self, from: Data(yearTotalsJSON.utf8))) ?? [:] }
         set { yearTotalsJSON = String(decoding: (try? JSONEncoder().encode(newValue)) ?? Data(), as: UTF8.self) }
