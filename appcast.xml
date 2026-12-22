@@ -6,6 +6,22 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.16.0</title>
+      <pubDate>Tue, 22 Dec 2026 23:38:05 GMT</pubDate>
+      <sparkle:version>44</sparkle:version>
+      <sparkle:shortVersionString>0.16.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Payee Rules for Vehicles:</b> A payee rule can now assign a vehicle and type of cost, so your van's insurance company, for example, is always filed as the van's insurance. Choose the business in <b>Tax Prep ▸ Payee Rules</b>, then <b>Vehicle</b> and <b>Type of cost</b>. Rules never change choices you've made, and skip costs from before the vehicle was in service.</li>
+<li><b>Vehicle Cost Reminders:</b> <b>Vehicles &amp; Mileage</b> shows the costs assigned each year. MacMoney warns you when a vehicle has miles but no costs, costs but no miles, or costs that don't count with the standard mileage rate.</li>
+<li><b>Help Where You Need It:</b> Point at vehicle, mileage, payee rule and asset fields for tips, or click <b>?</b> for a short guide to vehicle costs. The <b>Help</b> menu opens the full guides in your browser.</li>
+<li><b>New Guide:</b> *Vehicle Costs and Mileage* covers fuel, insurance, repairs, registration and common mistakes.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.16.0/MacMoney-0.16.0.dmg" length="17635133" type="application/octet-stream" sparkle:edSignature="xF+U2zcOwaYusTYJI29vRmb3g9f1d6kPmFUI/puh29MideNsgobIZCgjmeLlWoccHS1niX445gYc7lXO5Z5pBg=="/>
+    </item>
+    <item>
       <title>MacMoney 0.15.1</title>
       <pubDate>Tue, 22 Dec 2026 22:37:59 GMT</pubDate>
       <sparkle:version>42</sparkle:version>
