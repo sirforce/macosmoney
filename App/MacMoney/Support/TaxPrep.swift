@@ -70,6 +70,39 @@ struct TaxPrepAudit {
     var totalUnreviewed: Int { accounts.reduce(0) { $0 + $1.unreviewed } }
     var isClean: Bool { problemCount == 0 && warningCount == 0 }
 
+    /// Depreciation still entered as an estimate, and assets written off by more than they cost.
+    @MainActor
+    private static func assetFindings(range: ClosedRange<Date>, businesses: [Business], context: ModelContext) -> [AuditFinding] {
+        var estimated: [AuditFinding.Example] = [], overCost: [AuditFinding.Example] = []
+        for biz in businesses {
+            for a in Asset.all(for: biz, in: context) where a.depreciationCents(in: range) != 0 {
+                func example(_ detail: String, _ cents: Int) -> AuditFinding.Example {
+                    .init(date: a.placedInService ?? range.lowerBound, title: a.name, detail: "\(biz.name) · \(detail)", cents: cents,
+                          entryID: nil, accountID: nil, purchaseUUID: nil)
+                }
+                if a.isEstimated(in: range) { estimated.append(example("Line 13", a.depreciationCents(in: range))) }
+                let remaining = a.remainingCents(through: Day.year(of: range.upperBound))
+                if a.costCents > 0 && remaining < 0 {
+                    overCost.append(example("cost \(Cents.string(a.costCents))", -remaining))
+                }
+            }
+        }
+        var findings: [AuditFinding] = []
+        if !estimated.isEmpty {
+            findings.append(AuditFinding(
+                severity: .warning, title: "Depreciation still marked as an estimate",
+                detail: "Replace these with the amounts from the filed depreciation schedule, then untick Estimate on the business's Assets tab.",
+                count: estimated.count, totalCents: estimated.reduce(0) { $0 + $1.cents }, examples: estimated))
+        }
+        if !overCost.isEmpty {
+            findings.append(AuditFinding(
+                severity: .warning, title: "Assets depreciated beyond their cost",
+                detail: "Total depreciation can't exceed cost. A common cause is Section 179 from an earlier year that didn't carry over when the return moved to new software. Ask your accountant.",
+                count: overCost.count, totalCents: overCost.reduce(0) { $0 + $1.cents }, examples: overCost))
+        }
+        return findings
+    }
+
     @MainActor
     static func run(range: ClosedRange<Date>, business: Business? = nil, context: ModelContext) -> TaxPrepAudit {
         var audit = TaxPrepAudit(range: range, businessFilterUUID: business?.uuid)
@@ -408,6 +441,9 @@ struct TaxPrepAudit {
                 examples: transferWithLineExamples.sorted { $0.date > $1.date }
             ))
         }
+
+        let assetBusinesses = business.map { [$0] } ?? ((try? context.fetch(FetchDescriptor<Business>())) ?? [])
+        audit.findings += assetFindings(range: range, businesses: assetBusinesses, context: context)
 
         audit.findings.sort { $0.severity > $1.severity }
         audit.matrix = matrixAccum.map { k, v in

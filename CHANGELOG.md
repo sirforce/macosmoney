@@ -2,6 +2,14 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.14.2] - 2026-12-22
+
+### Added
+- **Asset import (`AssetImport.swift`, `AssetImportSheet.swift`):** bring a business's depreciation schedule into **Assets** from a CSV, with a template, a preview, a line 13 check and a backup first. Importing again updates the same assets.
+- **Estimated depreciation:** a year's amount can be marked **Estimate**; line 13 details label it.
+- **Pre-Flight Audit:** flags depreciation still marked as an estimate, and assets depreciated beyond their cost.
+- New guide, [Importing Assets and Depreciation](docs/importing-assets.md), including notes for AI agents.
+
 ## [0.14.1] - 2026-12-22
 
 ### Added

@@ -22,6 +22,8 @@ final class Asset {
     var priorDepreciationCents: Int = 0
     /// Depreciation per tax year in cents ({"2025": 53000}).
     var yearAmountsJSON: String = ""
+    /// Tax years whose amount is a projection, not yet the filed figure ("2026,2027").
+    var estimatedYearsRaw: String = ""
     /// Sold, scrapped or taken out of business use.
     var disposedDate: Date?
     var notes: String = ""
@@ -34,6 +36,16 @@ final class Asset {
     var yearAmounts: [Int: Int] {
         get { (try? JSONDecoder().decode([Int: Int].self, from: Data(yearAmountsJSON.utf8))) ?? [:] }
         set { yearAmountsJSON = String(decoding: (try? JSONEncoder().encode(newValue)) ?? Data(), as: UTF8.self) }
+    }
+
+    var estimatedYears: Set<Int> {
+        get { Set(estimatedYearsRaw.split(separator: ",").compactMap { Int($0) }) }
+        set { estimatedYearsRaw = newValue.sorted().map(String.init).joined(separator: ",") }
+    }
+
+    /// Whether a report over `range` uses a projected amount for this asset.
+    func isEstimated(in range: ClosedRange<Date>) -> Bool {
+        estimatedYears.contains { (yearAmounts[$0] ?? 0) != 0 && range.contains(Day.date(year: $0, month: 12, day: 31)) }
     }
 
     /// Everything depreciated so far, through `year` when given.

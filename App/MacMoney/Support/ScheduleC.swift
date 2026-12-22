@@ -276,7 +276,9 @@ struct ScheduleCReport {
             assets = Asset.all(for: business, in: context).compactMap { a in
                 let cents = a.depreciationCents(in: range)
                 return cents == 0 ? nil : AssetLine(id: a.persistentModelID, name: a.name, placedInService: a.placedInService,
-                                                    costCents: a.costCents, method: a.method, cents: cents)
+                                                    costCents: a.costCents,
+                                                    method: a.isEstimated(in: range) ? "\(a.method) (estimate)".trimmingCharacters(in: .whitespaces) : a.method,
+                                                    cents: cents)
             }
         }
         needsLine.sort { $0.date < $1.date }

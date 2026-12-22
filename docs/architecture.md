@@ -28,6 +28,7 @@ MacMoney is a SwiftUI + SwiftData app for macOS 26, plus a small Java command-li
 | `Models/ScenarioModels.swift` | `Scenario`, `ScenarioItem` (what-if changes) and the plain `ScenarioAdjustment` the forecast uses |
 | `Models/AppSettings.swift` | The one settings record kept in the data file (mileage rates, Purchases choices) |
 | `Models/AssetModels.swift` | `Asset`: a depreciable asset with each tax year's depreciation, as entered from the accountant's schedule (Schedule C line 13) |
+| `Support/AssetImport.swift` | Asset list CSV reader (all-or-nothing, matched by name + date + cost); `Views/Business/AssetImportSheet.swift` is its preview. See [Importing Assets](importing-assets.md) |
 | `Models/BusinessModels.swift` | `Business`, `Vehicle`, `MileageEntry`, `TaxLine`, `VehicleExpense`, mileage rates |
 | `BankImport/` | Bank downloads: `BankFormats` (CSV, XLSX, OFX, Discover HTML readers), `BankImporter` (fingerprints, matching, undo), `PayeeCleaner`, `BankRecord`/`BankImportBatch` models |
 | `Purchases/` | `Purchase`/`PurchaseItem`/`PurchaseFile` models, `AmazonExport` (reads both Amazon's official order/digital/refund CSVs and Amazon Order Extractor `orders.json` / CSV outputs with local invoice resolution), `PurchaseImporter` (bidirectional dedupe, invoice attachment and linking to charges), `PurchasesView`, `PurchaseEditor` (by hand / itemize a charge), `ReceiptFiles` |
@@ -161,6 +162,7 @@ New kinds of records are added as new models in `Schema1.models` (for example `A
 | `ImportTests` | Real export, optional: reconciled balances match Money, flag rules, re-import is idempotent and keeps app data |
 | `BillTests` | Day-of-month anchoring, end dates, entering advances the bill, flags clear on reconcile, the forecast doesn't double count, transfer bills |
 | `ScheduleCTests` | Asset depreciation on line 13 once per tax year, mixed and business accounts, business %, 50% meals, transfers excluded, standard vs. actual vehicle methods |
+| `AssetImportTests` | Asset CSV reading, repeat imports, estimates replaced by filed figures, unreadable files rejected, audit warnings. Optional check of a real file (`TEST_RUNNER_MACMONEY_ASSETS_CSV`) |
 | `BackupTests` | A backup from an older version (before a model existed) restores and the newer feature then works, assets come back from an encrypted backup, round trip, restore with safety copy, pruning, rejecting non-backup files, data file check, app data (settings, purchases, receipts, postponed balance, sidebar order) restored, settings moved in from preferences once |
 | `BackupCryptoTests` | Encrypt/decrypt round trip, wrong password, tampering, truncation and header edits rejected, encrypted backup and restore, encrypting existing backups, no plaintext left behind |
 | `ReconcileTests` | Starting balance, difference, finish reconciles only cleared entries and clears flags, adjustments, charges entered once, postpone |

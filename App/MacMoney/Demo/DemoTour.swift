@@ -73,6 +73,7 @@ enum DemoTour {
         DemoScene(name: "tag-transactions", business: "Tidepool Prints", presets: ["business.tab": "Tag Transactions"]),
         DemoScene(name: "vehicles-and-mileage", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage"]),
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
+        DemoScene(name: "asset-import", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "assets.import": "1"]),
         DemoScene(name: "tax-line-setup", business: "Juniper Lane Studio", presets: ["business.tab": "Tax Line Setup"]),
         DemoScene(name: "all-businesses", page: "allBusinesses", presets: ["business.lastYear": "1"]),
         DemoScene(name: "tax-prep-progress", page: "taxPrep", presets: ["taxPrep.tab": "Review Progress", "business.lastYear": "1"]),

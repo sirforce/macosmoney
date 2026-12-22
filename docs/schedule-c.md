@@ -80,6 +80,8 @@ You can also tag one transaction at a time: right-click it in a register ▸ **B
 Equipment, computers and furniture are usually deducted over several years rather than when you buy them. The **Assets** tab keeps that list for each business.
 
 - **Add Asset**, then enter its description, the date it was placed in service, its cost and the method as your accountant's schedule words it ("5-yr MACRS", "Section 179").
+- **Already have a depreciation schedule?** **Import ▸ Import from CSV…** brings in the whole list at once. See [Importing Assets and Depreciation](importing-assets.md).
+- **Estimate:** tick it beside a year's amount that is a projection. Reports label it, and Tax Prep reminds you until you enter the filed figure.
 - **Depreciation by tax year:** enter each year's amount from the schedule. If the asset already has history you don't want to type year by year, put the total so far in **Before the years below**.
 - Each year's amounts go on **line 13** of that year's Schedule C, and appear in Profit & Loss and the CSV export.
 - The list shows cost, the selected year's amount, the total depreciated and what remains. An asset depreciated beyond its cost is shown in red.

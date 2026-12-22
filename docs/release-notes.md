@@ -2,6 +2,13 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.14.2
+
+- **Import Assets from a Depreciation Schedule:** If a business already has equipment on a depreciation schedule, bring the whole list in at once. In the business's **Assets** tab, choose **Import ▸ Save CSV Template…**, fill it in, then **Import from CSV…**. A preview shows what's new, compares each year's total with line 13 on your return, and marks anything written off beyond its cost. MacMoney backs up first, and importing again updates the same assets instead of adding them twice.
+- **Estimated Depreciation:** Tick **Estimate** beside a year's amount when it's a projection. Line 13 details label it until you enter the filed figure.
+- **More Tax Prep Checks:** The Pre-Flight Audit now points out depreciation that is still an estimate, and assets depreciated by more than they cost.
+- **New Guide:** *Importing Assets and Depreciation* covers finding the right report, filling in the file and common mistakes such as missing Section 179 amounts.
+
 ## 0.14.1
 
 Everything released today, 0.14.0 and 0.14.1, in one place:

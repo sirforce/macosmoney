@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 /// A business's depreciable assets and each year's depreciation, entered from the accountant's
 /// depreciation schedule. The year's amounts go on Schedule C line 13.
@@ -10,6 +11,15 @@ struct AssetsView: View {
     @State private var selection: PersistentIdentifier?
     @State private var year = Day.year(of: Day.today) - (DemoTour.preset("business.lastYear") == nil ? 0 : 1)
     @State private var deleting: Asset?
+    @State private var picking = false
+    @State private var savingTemplate = false
+    @State private var plan: PlanBox?
+    @State private var message: String?
+
+    private struct PlanBox: Identifiable {
+        let id = UUID()
+        let plan: AssetImport
+    }
 
     private var assets: [Asset] {
         allAssets.filter { $0.businessUUID == business.uuid }
@@ -22,6 +32,9 @@ struct AssetsView: View {
                 HStack {
                     Stepper("Tax year \(String(year))", value: $year, in: 1990...2100)
                     Spacer()
+                    if assets.contains(where: { $0.estimatedYears.contains(year) && ($0.yearAmounts[year] ?? 0) != 0 }) {
+                        Text("includes estimates").font(.caption).foregroundStyle(.orange)
+                    }
                     Text("Line 13 for \(String(year)): \(Cents.string(assets.reduce(0) { $0 + ($1.yearAmounts[year] ?? 0) }))")
                         .fontWeight(.semibold).monospacedDigit()
                 }
@@ -45,6 +58,13 @@ struct AssetsView: View {
                 }
                 HStack {
                     Button { add() } label: { Label("Add Asset", systemImage: "plus") }
+                    Menu {
+                        Button("Import from CSV…") { picking = true }
+                        Button("Save CSV Template…") { savingTemplate = true }
+                    } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                    .fixedSize()
+                    .fileExporter(isPresented: $savingTemplate, document: CSVDocument(text: AssetImport.template),
+                                  contentType: .commaSeparatedText, defaultFilename: "MacMoney assets template") { _ in }
                     Spacer()
                     Text("Enter each year's amount from your accountant's depreciation schedule. MacMoney doesn't calculate depreciation.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -60,7 +80,27 @@ struct AssetsView: View {
                     .frame(minWidth: 340)
             }
         }
-        .onAppear { if selection == nil { selection = assets.first?.persistentModelID } }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+            do {
+                let url = try result.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                plan = PlanBox(plan: AssetImport(csv: String(decoding: try Data(contentsOf: url), as: UTF8.self)))
+            } catch { message = error.localizedDescription }
+        }
+        .sheet(item: $plan) { box in
+            AssetImportSheet(business: business, plan: box.plan, existing: assets) { summary in
+                selection = nil   // the open form would otherwise show amounts from before the import
+                message = summary
+            }
+        }
+        .alert("Import Assets", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK") {}
+        } message: { Text(message ?? "") }
+        .onAppear {
+            if selection == nil { selection = assets.first?.persistentModelID }
+            if DemoTour.preset("assets.import") != nil { plan = PlanBox(plan: AssetImport(csv: AssetImport.template)) }
+        }
         .confirmationDialog("Delete asset?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { a in
             Button("Delete \(a.name)", role: .destructive) {
                 context.delete(a)
@@ -97,6 +137,7 @@ private struct AssetDetail: View {
         let id = UUID()
         var year: Int
         var amount: String
+        var estimated = false
     }
 
     var body: some View {
@@ -117,6 +158,8 @@ private struct AssetDetail: View {
                     HStack {
                         TextField("Year", value: $row.year, format: .number.grouping(.never)).frame(width: 70).labelsHidden()
                         TextField("Amount", text: $row.amount, prompt: Text("0.00")).labelsHidden().multilineTextAlignment(.trailing)
+                        Toggle("Estimate", isOn: $row.estimated).toggleStyle(.checkbox)
+                            .help("A projection, not yet the amount on the filed schedule")
                         Button { years.removeAll { $0.id == row.id } } label: { Image(systemName: "minus.circle") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Remove this year")
                     }
@@ -154,12 +197,13 @@ private struct AssetDetail: View {
         .onAppear {
             cost = asset.costCents == 0 ? "" : Cents.plain(asset.costCents)
             prior = asset.priorDepreciationCents == 0 ? "" : Cents.plain(asset.priorDepreciationCents)
-            years = asset.yearAmounts.sorted { $0.key < $1.key }.map { YearRow(year: $0.key, amount: Cents.plain($0.value)) }
+            years = asset.yearAmounts.sorted { $0.key < $1.key }.map { YearRow(year: $0.key, amount: Cents.plain($0.value), estimated: asset.estimatedYears.contains($0.key)) }
         }
-        .onChange(of: years.map { "\($0.year)=\($0.amount)" }) {
+        .onChange(of: years.map { "\($0.year)=\($0.amount)=\($0.estimated)" }) {
             var amounts: [Int: Int] = [:]
             for row in years { if let c = Cents.parse(row.amount), c != 0 { amounts[row.year, default: 0] += abs(c) } }
             asset.yearAmounts = amounts
+            asset.estimatedYears = Set(years.filter { $0.estimated && amounts[$0.year] != nil }.map(\.year))
             try? context.save()
         }
         .onDisappear { try? context.save() }
