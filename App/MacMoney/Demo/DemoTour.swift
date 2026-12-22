@@ -73,6 +73,8 @@ enum DemoTour {
         DemoScene(name: "tag-transactions", business: "Tidepool Prints", presets: ["business.tab": "Tag Transactions"]),
         DemoScene(name: "vehicles-and-mileage", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage"]),
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
+        DemoScene(name: "assets-filtered", business: "Juniper Lane Studio",
+                  presets: ["business.tab": "Assets", "business.lastYear": "1", "assets.show": "In Use", "assets.search": "macrs camera"]),
         DemoScene(name: "asset-import", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "assets.import": "1"]),
         DemoScene(name: "tax-line-setup", business: "Juniper Lane Studio", presets: ["business.tab": "Tax Line Setup"]),
         DemoScene(name: "all-businesses", page: "allBusinesses", presets: ["business.lastYear": "1"]),
@@ -90,7 +92,9 @@ enum DemoTour {
         let only = listed.isEmpty ? nil : listed
         try? await Task.sleep(for: .seconds(2))
         guard let window = NSApp.windows.first(where: { $0.isVisible && $0.styleMask.contains(.titled) }) else { return }
-        window.setFrame(NSRect(x: 60, y: 60, width: 1440, height: 900), display: true)
+        // MACMONEY_TOUR_SIZE=2560x760 checks a layout at another window size.
+        let size = ProcessInfo.processInfo.environment["MACMONEY_TOUR_SIZE"]?.split(separator: "x").compactMap { Double($0) } ?? []
+        window.setFrame(NSRect(x: 60, y: 60, width: size.first ?? 1440, height: size.count > 1 ? size[1] : 900), display: true)
         NSApp.activate()
         try? await Task.sleep(for: .seconds(1))
 

@@ -84,7 +84,7 @@ Equipment, computers and furniture are usually deducted over several years rathe
 - **Estimate:** tick it beside a year's amount that is a projection. Reports label it, and Tax Prep reminds you until you enter the filed figure.
 - **Depreciation by tax year:** enter each year's amount from the schedule. If the asset already has history you don't want to type year by year, put the total so far in **Before the years below**.
 - Each year's amounts go on **line 13** of that year's Schedule C, and appear in Profit & Loss and the CSV export.
-- The list shows cost, the selected year's amount, the total depreciated and what remains. An asset depreciated beyond its cost is shown in red.
+- The list shows cost, the selected year's amount (an asterisk marks an estimate), the total depreciated and what remains. An asset depreciated beyond its cost is shown in red. Click a heading to sort, or use the filter and search to narrow the list; the totals at the top always cover the whole business.
 - When an asset is sold or scrapped, tick **Sold, scrapped or no longer used** and set the date. Its past depreciation stays on the years it was claimed.
 
 **MacMoney doesn't calculate depreciation.** The method, Section 179 and bonus depreciation are tax decisions, so the numbers here should be the ones your accountant filed. The most recent depreciation schedule (the worksheet that goes with Form 4562) is all you need to get started: it lists every asset with its cost, date, prior depreciation and current-year amount.

@@ -14,6 +14,9 @@ struct FastTable<Row: Identifiable>: NSViewRepresentable where Row.ID: Hashable 
     var multipleSelection = true
     /// Remembers column widths and order under this name.
     var autosave: String?
+    /// When saved column widths don't fit (they came from a wider window), go back to the normal widths
+    /// instead of leaving columns off screen.
+    var fitsWidth = false
     /// Initial header sort (column id, ascending). Nil keeps `rows` in the given order.
     var defaultSort: (column: String, ascending: Bool)?
     /// Start scrolled to the last row (registers), re-applied whenever `scrollKey` changes.
@@ -149,13 +152,21 @@ struct FastTable<Row: Identifiable>: NSViewRepresentable where Row.ID: Hashable 
                 scrolledOnce = true
                 // Wait a turn so the table has its real size before scrolling.
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, let table = self.table, !self.display.isEmpty else { return }
+                    guard let self, let table = self.table else { return }
+                    if self.parent.fitsWidth { self.fitColumns(table) }
+                    guard !self.display.isEmpty else { return }
                     if let first = table.selectedRowIndexes.first { table.scrollRowToVisible(first) }
                     else { table.scrollRowToVisible(p.scrollToEnd ? self.display.count - 1 : 0) }
                 }
             } else if externalChange, let first = table.selectedRowIndexes.first {
                 table.scrollRowToVisible(first)
             }
+        }
+
+        private func fitColumns(_ table: NSTableView) {
+            guard let room = table.enclosingScrollView?.contentView.bounds.width, room > 0, table.frame.width > room + 1 else { return }
+            for tc in table.tableColumns { if let c = columnsByID[tc.identifier.rawValue] { tc.width = c.width } }
+            table.sizeToFit()
         }
 
         private func resort() {

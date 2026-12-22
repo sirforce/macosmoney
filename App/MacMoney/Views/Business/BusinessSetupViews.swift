@@ -233,14 +233,18 @@ struct VehiclesView: View {
                 }
                 .padding(8)
             }
-            .frame(minWidth: 200, idealWidth: 240, maxWidth: 300)
-            if let v = vehicles.first(where: { $0.persistentModelID == selection }) {
-                VehicleDetail(vehicle: v).id(v.persistentModelID)
-            } else {
-                ContentUnavailableView("Add a vehicle", systemImage: "car",
-                                       description: Text("Log business, commuting and personal miles, and tag fuel, repairs, insurance and other costs to it from Tag Transactions or the transaction form."))
+            .frame(minWidth: 200, idealWidth: 240, maxWidth: 300, maxHeight: .infinity)
+            Group {
+                if let v = vehicles.first(where: { $0.persistentModelID == selection }) {
+                    VehicleDetail(vehicle: v).id(v.persistentModelID)
+                } else {
+                    ContentUnavailableView(vehicles.isEmpty ? "Add a vehicle" : "Select a vehicle", systemImage: "car",
+                                           description: Text("Log business, commuting and personal miles, and tag fuel, repairs, insurance and other costs to it from Tag Transactions or the transaction form."))
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(isPresented: $showRates) { MileageRatesEditor() }
         .onAppear { if selection == nil { selection = vehicles.first?.persistentModelID } }
     }

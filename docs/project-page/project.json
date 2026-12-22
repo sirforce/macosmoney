@@ -10,7 +10,7 @@
     "Everything stays on the Mac. Financial data never leaves your computer (the only optional network check is Sparkle checking GitHub for updates), the data is a standard SQLite file, and backups are verified, labeled per Mac, and can be encrypted."
   ],
   "status": "Pre-release",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "updated": "2026-12-22",
   "started": "2026-10",
   "platform": "macOS 26 (Tahoe) or later",
@@ -39,7 +39,7 @@
   "stats": [
     {
       "label": "Swift in the app",
-      "value": "about 20,300 lines"
+      "value": "about 20,400 lines"
     },
     {
       "label": "Unit tests",

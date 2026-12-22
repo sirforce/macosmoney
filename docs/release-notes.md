@@ -2,6 +2,12 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.14.3
+
+- **Better Assets Screen:** The asset list now fills the window. Click a column heading to sort, search by name, method or notes, or show only assets that are **In Use**, **Retired** or **Over Cost**. Totals at the top show line 13 for the year, total cost, how much has been depreciated and how much is left.
+- **Easier to Read:** Retired assets are grayed out, estimates have an asterisk, amounts beyond an asset's cost are red, and a new **Method** column shows how each asset is depreciated.
+- **Vehicles & Mileage Layout Fix:** The vehicle list and trip log now use the full height of the window too.
+
 ## 0.14.2
 
 - **Import Assets from a Depreciation Schedule:** If a business already has equipment on a depreciation schedule, bring the whole list in at once. In the business's **Assets** tab, choose **Import ▸ Save CSV Template…**, fill it in, then **Import from CSV…**. A preview shows what's new, compares each year's total with line 13 on your return, and marks anything written off beyond its cost. MacMoney backs up first, and importing again updates the same assets instead of adding them twice.

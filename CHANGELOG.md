@@ -2,6 +2,17 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.14.3] - 2026-12-22
+
+### Changed
+- **Assets layout (`AssetsView.swift`):** the list now fills the window and uses `FastTable`, with sortable columns, a **Method** column, search, a filter (In Use, Retired, Over Cost) and totals for the business at the top. Retired assets are dimmed, estimates carry an asterisk, and the empty states say what to do next.
+- `MACMONEY_TOUR_SIZE` sets the demo window size for checking layouts.
+
+### Fixed
+- **Assets** and **Vehicles & Mileage** collapsed to a short strip in the middle of the window.
+- The open asset form reloads after an import instead of closing.
+- `FastTable.fitsWidth`: column widths saved in a wide window no longer push the asset amounts off screen in a smaller one.
+
 ## [0.14.2] - 2026-12-22
 
 ### Added

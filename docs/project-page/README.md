@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.14.2 |
+| **Status** | Pre-release, version 0.14.3 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -31,7 +31,7 @@ Everything stays on the Mac. Financial data never leaves your computer (the only
 
 | | |
 |---|---|
-| Swift in the app | about 20,300 lines |
+| Swift in the app | about 20,400 lines |
 | Unit tests | 105 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
