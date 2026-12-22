@@ -10,8 +10,8 @@
     "Everything stays on the Mac. Financial data never leaves your computer (the only optional network check is Sparkle checking GitHub for updates), the data is a standard SQLite file, and backups are verified, labeled per Mac, and can be encrypted."
   ],
   "status": "Pre-release",
-  "version": "0.13.3",
-  "updated": "2026-12-21",
+  "version": "0.14.0",
+  "updated": "2026-12-22",
   "started": "2026-10",
   "platform": "macOS 26 (Tahoe) or later",
   "license": "MIT",
@@ -98,7 +98,7 @@
       "area": "Purchases",
       "summary": "What was bought, item by item, linked to the charge that paid for it.",
       "points": [
-        "Import a whole Amazon order history; shipments link to their card charges automatically",
+        "Import Amazon order history from official exports or Amazon Order Extractor (with cross-format deduplication, automatic PDF invoice receipts, and card-charge linking)",
         "Itemize any charge by hand, from any store",
         "Assign individual items in the same order to different businesses or personal, with Schedule C line, business-use %, purpose, and custom tags",
         "Reviewed business purchase items roll straight into Schedule C and Profit & Loss using the linked charge date without double-counting",

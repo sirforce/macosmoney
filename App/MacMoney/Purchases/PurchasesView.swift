@@ -82,7 +82,7 @@ struct PurchasesView: View {
             if scopedBusiness == nil {
                 ToolbarItem {
                     Button { chooseExport() } label: { Label("Import Amazon Orders…", systemImage: "shippingbox") }
-                        .help("Import your Amazon order history (Amazon ▸ Account ▸ Request Your Data)")
+                        .help("Import Amazon orders from Amazon's “Your Orders” export or an extractor output folder / orders.json")
                 }
             }
         }
@@ -280,7 +280,7 @@ struct PurchasesView: View {
                           text: "From any store. Tip: right-click a charge in a register ▸ Itemize Purchase… to start from it.",
                           button: "New Purchase…") { editing = PurchaseEditRequest(defaultBusinessUUID: scopedBusiness?.uuid) }
                 startCard("Import Amazon orders", symbol: "square.and.arrow.down",
-                          text: "On Amazon, Account ▸ Request Your Data ▸ Your Orders. Unzip the download and choose the folder (or drop it on this window).",
+                          text: "Choose Amazon's “Your Orders” export (Account ▸ Request Your Data) or an Amazon Order Extractor output folder / orders.json, or drop it on this window.",
                           button: "Import Amazon Orders…") { chooseExport() }
             }
             .frame(maxWidth: 640)
@@ -494,7 +494,7 @@ struct PurchasesView: View {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
-        panel.message = "Choose the unzipped Amazon data folder (or its “Your Orders” folder)"
+        panel.message = "Choose an Amazon “Your Orders” folder or an extractor output folder / orders.json"
         if panel.runModal() == .OK, let url = panel.url { runImport(url) }
     }
 
@@ -502,7 +502,7 @@ struct PurchasesView: View {
         do {
             let export = try AmazonExport.read(url)
             guard !export.orders.isEmpty else {
-                importMessage = "No Amazon orders were found there. Choose the folder that contains “Your Orders”."
+                importMessage = "No Amazon orders were found there. Choose an Amazon “Your Orders” folder or an extractor output folder (containing orders.json or orders.csv)."
                 return
             }
             try? context.save()
@@ -836,6 +836,7 @@ enum PurchaseRules {
         var parts = ["\(r.added) new purchases", "\(r.itemsAdded) items"]
         if r.unchanged > 0 { parts.append("\(r.unchanged) already here") }
         if r.refunds > 0 { parts.append("\(r.refunds) refunds") }
+        if r.invoicesAttached > 0 { parts.append("\(r.invoicesAttached) invoices attached") }
         parts.append("\(r.linked) linked to card charges")
         return parts.joined(separator: " · ") + "."
     }

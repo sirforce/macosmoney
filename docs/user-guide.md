@@ -285,11 +285,18 @@ See **[Schedule C & Businesses](schedule-c.md)** for the full guide. In short:
 
 **Bring in your Amazon orders**
 
-1. On Amazon, go to **Account ▸ Request Your Data** and request **Your Orders**. Amazon emails a download link.
-2. Unzip it, then drag the folder onto the MacMoney window, or click **Import Amazon Orders…** in Purchases. (If you drop it along with bank downloads, Import Bank Files offers **Import into Purchases**.)
-3. Each shipment becomes a purchase with its items. Cancelled orders are skipped, digital orders are included, and refunds are noted on the order. Addresses are never read.
+MacMoney supports two Amazon export formats—both use the same **Import Amazon Orders…** button and window drag-and-drop (and if you drop either alongside bank downloads, Import Bank Files offers **Import into Purchases**):
 
-Importing a newer export later adds only what's new. Your tags, purposes, notes and links stay as they are.
+- **Amazon "Request Your Data" export:**
+  1. On Amazon, go to **Account ▸ Request Your Data** and request **Your Orders**. Amazon emails a download link.
+  2. Unzip it, then drag the folder onto the MacMoney window, or click **Import Amazon Orders…** in Purchases.
+  3. Each shipment becomes a purchase with its items. Cancelled orders are skipped, digital orders are included, and refunds are noted on the order. Addresses are never read.
+- **Amazon Order Extractor output (`orders.json` or `orders.csv`/`items.csv`):**
+  1. Drag the extractor's output folder (or `orders.json` / `orders.csv` / `items.csv`) onto the MacMoney window, or pick it via **Import Amazon Orders…**.
+  2. Order-level tax, shipping, and discounts are allocated proportionally across each order's items so totals match the card charge for auto-linking. Cancelled and `$0` orders are skipped.
+  3. Any local PDF invoices (falling back to HTML) in the extractor's `invoices/` folder are automatically linked as receipts on the order's items—including matching orders you already imported earlier—without copying files into the database.
+
+Importing a newer export later—or switching back and forth between Amazon's official export and the extractor—matches orders by Amazon Order ID and adds only what's new. Overlapping orders (including multi-shipment orders) are never duplicated, and your tags, purposes, notes, and charge links stay as they are.
 
 **Linking to card charges.** Amazon charges your card when each shipment leaves. MacMoney links a shipment to an Amazon charge of exactly the same amount from 2 days before to 5 days after it shipped, preferring the card Amazon says was used. A 🔗 in the list means it's linked. Orders paid partly with a gift card can't match by amount, so link them yourself: right-click ▸ **Link to Charge…** lists nearby charges with the closest amounts first. In a register, a linked charge shows its items in the memo column (when the memo is empty) and in the tooltip; right-click ▸ **Show Purchase** jumps to it.
 

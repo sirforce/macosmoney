@@ -223,6 +223,384 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(try ctx.fetchCount(FetchDescriptor<PurchaseFile>()), 0)
     }
 
+    func testParsesExtractorJSONProportionalAllocationAndPayments() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ExtractorJSON-\(UUID().uuidString)")
+        let invDir = dir.appendingPathComponent("invoices")
+        try FileManager.default.createDirectory(at: invDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let pdf1 = invDir.appendingPathComponent("111-0000010-0000010.pdf")
+        let html1 = invDir.appendingPathComponent("111-0000010-0000010.html")
+        let html2 = invDir.appendingPathComponent("111-0000011-0000011.html")
+        try Data("pdf".utf8).write(to: pdf1)
+        try Data("html".utf8).write(to: html1)
+        try Data("html".utf8).write(to: html2)
+
+        let json = """
+        {
+          "metadata": { "extractedAt": "2026-12-22T17:00:00Z", "totalOrders": 6 },
+          "orders": [
+            {
+              "orderId": "111-0000010-0000010",
+              "date": "2026-12-10",
+              "totalNumeric": 31.80,
+              "taxNumeric": 1.80,
+              "giftNumeric": 0,
+              "refundNumeric": 0,
+              "payments": ["BofA Mastercard Credit •••• 1234: 2026-12-11: $31.80"],
+              "shipments": [{ "status": "Delivered December 12" }],
+              "items": [
+                { "description": "Guitar Strings", "quantity": 1, "unitPriceNumeric": 20.00, "totalPriceNumeric": 20.00, "asin": "B000000010" },
+                { "description": "Printer Paper", "quantity": 2, "unitPriceNumeric": 5.00, "totalPriceNumeric": 10.00, "asin": "B000000011" }
+              ],
+              "localInvoiceFile": "invoices/111-0000010-0000010.pdf",
+              "localInvoiceHtmlFile": "invoices/111-0000010-0000010.html"
+            },
+            {
+              "orderId": "111-0000011-0000011",
+              "date": "2026-12-12",
+              "totalNumeric": 25.00,
+              "giftNumeric": 10.00,
+              "refundNumeric": 12.50,
+              "payments": ["Amazon Gift Card", "Mastercardending in 9876: 2026-12-13: $15.00"],
+              "shipments": [{ "status": "Delivered December 14" }],
+              "items": [
+                { "description": "Cable", "quantity": 1, "unitPriceNumeric": 20.00, "totalPriceNumeric": 20.00, "asin": "B000000012" },
+                { "description": "Adapter", "quantity": 1, "unitPriceNumeric": 10.00, "totalPriceNumeric": 10.00, "asin": "B000000013" }
+              ],
+              "localInvoiceFile": "invoices/missing.pdf",
+              "localInvoiceHtmlFile": "invoices/111-0000011-0000011.html"
+            },
+            {
+              "orderId": "D01-0000012-0000012",
+              "date": "2026-12-13",
+              "totalNumeric": 4.99,
+              "payments": ["Prime Visa •••• 4321: 2026-12-13: $4.99"],
+              "shipments": [{ "status": "" }],
+              "items": [
+                { "description": "Digital Album", "quantity": 1, "unitPriceNumeric": 4.99, "totalPriceNumeric": 4.99, "asin": "D000000012" }
+              ]
+            },
+            {
+              "orderId": "D01-0000013-0000013",
+              "date": "2026-12-14",
+              "totalNumeric": 0,
+              "payments": [],
+              "shipments": [{ "status": "" }],
+              "items": [
+                { "description": "Free Ebook", "quantity": 1, "unitPriceNumeric": 0, "totalPriceNumeric": 0, "asin": "D000000013" }
+              ]
+            },
+            {
+              "orderId": "111-0000014-0000014",
+              "date": "2026-12-14",
+              "totalNumeric": 19.99,
+              "payments": [],
+              "shipments": [{ "status": "Cancelled Your order was cancelled." }],
+              "items": [
+                { "description": "Cancelled Item", "quantity": 1, "unitPriceNumeric": 19.99, "totalPriceNumeric": 19.99, "asin": "B000000014" }
+              ]
+            },
+            {
+              "orderId": "111-0000015-0000015",
+              "date": "2026-12-15",
+              "totalNumeric": 0,
+              "payments": [],
+              "shipments": [{ "status": "Delivered December 16" }],
+              "items": [
+                { "description": "Zero Replacement", "quantity": 1, "unitPriceNumeric": 0, "totalPriceNumeric": 0, "asin": "B000000015" }
+              ]
+            }
+          ]
+        }
+        """
+        let jsonURL = dir.appendingPathComponent("orders.json")
+        try Data(json.utf8).write(to: jsonURL)
+
+        let e = try AmazonExport.read(dir)
+        XCTAssertEqual(e.orders.count, 3, "skips $0 digital, cancelled, and $0 replacement orders")
+
+        let o1 = e.orders[0]
+        XCTAssertTrue(o1.fromExtractor)
+        XCTAssertEqual(o1.importKey, "amazon-extractor:111-0000010-0000010")
+        XCTAssertEqual(o1.cardLast4, "1234")
+        XCTAssertFalse(o1.usedGiftCard)
+        XCTAssertEqual(o1.shipDate, Day.date(year: 2026, month: 12, day: 11))
+        XCTAssertEqual(o1.items.map(\.amountCents), [2120, 1060], "tax allocated proportionally")
+        XCTAssertEqual(o1.totalCents, 3180)
+        XCTAssertEqual(o1.invoiceURLs, [pdf1.standardizedFileURL], "prefers PDF when both PDF and HTML exist")
+
+        let o2 = e.orders[1]
+        XCTAssertTrue(o2.usedGiftCard)
+        XCTAssertEqual(o2.cardLast4, "9876")
+        XCTAssertEqual(o2.items.map(\.amountCents), [1667, 833], "discount allocated proportionally with largest-remainder rounding")
+        XCTAssertEqual(o2.totalCents, 2500)
+        XCTAssertEqual(o2.invoiceURLs, [html2.standardizedFileURL], "falls back to HTML when PDF is missing")
+
+        let o3 = e.orders[2]
+        XCTAssertTrue(o3.digital)
+        XCTAssertEqual(o3.cardLast4, "4321")
+        XCTAssertEqual(o3.items[0].department, "Digital")
+        XCTAssertEqual(o3.totalCents, 499)
+
+        XCTAssertEqual(e.refunds.count, 1)
+        XCTAssertEqual(e.refunds[0].orderID, "111-0000011-0000011")
+        XCTAssertEqual(e.refunds[0].cents, 1250)
+        XCTAssertTrue(e.refunds[0].fromExtractor)
+    }
+
+    func testParsesExtractorCSVFallbackAndAutoDetection() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ExtractorCSV-\(UUID().uuidString)")
+        let invDir = dir.appendingPathComponent("invoices")
+        let nestedDir = dir.appendingPathComponent("verify-60d")
+        try FileManager.default.createDirectory(at: invDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let pdf = invDir.appendingPathComponent("111-0000020-0000020.pdf")
+        try Data("pdf".utf8).write(to: pdf)
+
+        let ordersCSV = "\u{FEFF}" + """
+        order_id,date,recipient,item_count,items_summary,total,shipping,shipping_refund,tax,gift_card,subscribe_and_save,refund,payments,order_url,invoice_url,printable_invoice_url,local_invoice_file
+        111-0000020-0000020,2026-12-15,User,2,"Item A ; Item B",31.80,0,0,1.80,0,0,0,"Prime Visa •••• 5555: 2026-12-16: $31.80",https://amazon.com/o,https://amazon.com/i,https://amazon.com/p,invoices/111-0000020-0000020.pdf
+        TOTAL (1 orders),, ,2,,31.80,0,0,1.80,0,0,0,,,,,
+        """
+        let itemsCSV = "\u{FEFF}" + """
+        order_id,order_date,recipient,quantity,description,asin,unit_price,total_price,order_total,delivered,shipment_status,item_url,order_url,invoice_url,local_invoice_file
+        111-0000020-0000020,2026-12-15,User,1,Item A,B000000020,20.00,20.00,31.80,true,Delivered,https://amazon.com/dp/B000000020,https://amazon.com/o,https://amazon.com/i,invoices/111-0000020-0000020.pdf
+        111-0000020-0000020,2026-12-15,User,1,Item B,B000000021,10.00,10.00,31.80,true,Delivered,https://amazon.com/dp/B000000021,https://amazon.com/o,https://amazon.com/i,invoices/111-0000020-0000020.pdf
+        TOTAL (2 items),,,2,,,30.00,30.00,,,,,,,
+        """
+        let ordersURL = dir.appendingPathComponent("orders.csv")
+        let itemsURL = dir.appendingPathComponent("items.csv")
+        let reportURL = dir.appendingPathComponent("report.html")
+        try Data(ordersCSV.utf8).write(to: ordersURL)
+        try Data(itemsCSV.utf8).write(to: itemsURL)
+        try Data("<html></html>".utf8).write(to: reportURL)
+
+        // Put a nested orders.json inside verify-60d to ensure reading `dir` does not duplicate or recurse into it.
+        try Data("{\"orders\":[{\"orderId\":\"111-9999999-9999999\",\"date\":\"2026-12-01\",\"totalNumeric\":99.00}]}".utf8)
+            .write(to: nestedDir.appendingPathComponent("orders.json"))
+
+        XCTAssertTrue(AmazonExport.isExport(dir))
+        XCTAssertTrue(AmazonExport.isExport(ordersURL))
+        XCTAssertTrue(AmazonExport.isExport(itemsURL))
+        XCTAssertTrue(AmazonExport.isExport(reportURL))
+        XCTAssertTrue(AmazonExport.isExport(pdf))
+        XCTAssertEqual(AmazonExport.exportRoot(pdf).path, dir.path)
+        XCTAssertEqual(AmazonExport.exportRoot(reportURL).path, dir.path)
+
+        // An unrelated CSV named orders.csv must not be misidentified as an Amazon export.
+        let fakeDir = FileManager.default.temporaryDirectory.appendingPathComponent("NotAmazon-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: fakeDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: fakeDir) }
+        let fakeCSV = fakeDir.appendingPathComponent("orders.csv")
+        try Data("Date,Description,Amount\n2026-12-01,Coffee,-4.50\n".utf8).write(to: fakeCSV)
+        XCTAssertFalse(AmazonExport.isExport(fakeCSV))
+        XCTAssertFalse(AmazonExport.isExport(fakeDir))
+
+        let e = try AmazonExport.read(dir)
+        XCTAssertEqual(e.orders.count, 1, "skips TOTAL row and ignores nested verify-60d/orders.json")
+        XCTAssertEqual(e.orders[0].orderID, "111-0000020-0000020")
+        XCTAssertEqual(e.orders[0].cardLast4, "5555")
+        XCTAssertEqual(e.orders[0].items.map(\.amountCents), [2120, 1060])
+        XCTAssertEqual(e.orders[0].invoiceURLs, [pdf.standardizedFileURL])
+
+        // Single-file CSV fallback (orders.csv reads sibling items.csv too).
+        let singleFile = try AmazonExport.read(ordersURL)
+        XCTAssertEqual(singleFile.orders, e.orders)
+    }
+
+    func testCrossFormatOfficialThenExtractorAvoidsDuplicatesAndAttachesInvoices() throws {
+        let card = Account(name: "Card A", kind: .creditCard)
+        card.importHints = "last4:1234"
+        ctx.insert(card)
+        let existingCharge = charge(card, 4, 3180)
+        let newerCharge = Entry(account: card, date: Day.date(year: 2026, month: 12, day: 11), amountCents: -4240)
+        ctx.insert(newerCharge)
+        let amzPayee = Payee(name: "Amazon")
+        ctx.insert(amzPayee)
+        newerCharge.payee = amzPayee
+
+        // 1. Import official Amazon export first (5 purchases: 4 physical shipments including 2-shipment order 111-0000002-0000002, + 1 paid digital).
+        let first = try PurchaseImporter(context: ctx).importAmazon(export())
+        XCTAssertEqual(first.added, 5)
+        XCTAssertEqual(first.itemsAdded, 6)
+
+        // Tag an existing item and add notes to ensure extractor import leaves them untouched.
+        let b = Business(name: "Studio")
+        ctx.insert(b)
+        let psBefore = try purchases()
+        let order1 = psBefore.first { $0.orderNumber == "111-0000001-0000001" }!
+        let taggedItem = order1.sortedItems[0]
+        taggedItem.businessUUID = b.uuid
+        taggedItem.purpose = "Session gear"
+        order1.notes = "Keep me"
+        XCTAssertEqual(order1.entryUUID, existingCharge.uuid)
+
+        // 2. Build extractor export with overlapping orders (including the 2-shipment order with a 1-day date shift) + 1 brand-new order + 1 cancelled order.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("CrossImport-\(UUID().uuidString)")
+        let invDir = dir.appendingPathComponent("invoices")
+        try FileManager.default.createDirectory(at: invDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let overlapPDF1 = invDir.appendingPathComponent("111-0000001-0000001.pdf")
+        let overlapPDF2 = invDir.appendingPathComponent("111-0000002-0000002.pdf")
+        let newPDF = invDir.appendingPathComponent("111-0000099-0000099.pdf")
+        for f in [overlapPDF1, overlapPDF2, newPDF] { try Data("pdf".utf8).write(to: f) }
+
+        let extractorJSON = """
+        {
+          "metadata": { "extractedAt": "2026-12-22T17:00:00Z" },
+          "orders": [
+            {
+              "orderId": "111-0000001-0000001",
+              "date": "2026-09-30",
+              "totalNumeric": 31.80,
+              "payments": ["MasterCard •••• 1234: 2026-10-02: $31.80"],
+              "items": [
+                { "description": "Guitar Strings", "quantity": 1, "totalPriceNumeric": 20.00, "asin": "B000000001" },
+                { "description": "Printer Paper", "quantity": 2, "totalPriceNumeric": 10.00, "asin": "B000000002" }
+              ],
+              "localInvoiceFile": "invoices/111-0000001-0000001.pdf"
+            },
+            {
+              "orderId": "111-0000002-0000002",
+              "date": "2026-10-05",
+              "totalNumeric": 21.20,
+              "refundNumeric": 9.99,
+              "payments": ["Visa •••• 9876"],
+              "items": [
+                { "description": "Coffee Mug", "quantity": 1, "totalPriceNumeric": 8.00, "asin": "B000000003" },
+                { "description": "USB-C Cable", "quantity": 1, "totalPriceNumeric": 12.00, "asin": "B000000004" }
+              ],
+              "localInvoiceFile": "invoices/111-0000002-0000002.pdf"
+            },
+            {
+              "orderId": "D01-0000001-0000001",
+              "date": "2026-10-03",
+              "totalNumeric": 2.11,
+              "items": [
+                { "description": "Sample App", "quantity": 1, "totalPriceNumeric": 1.99, "asin": "D1" }
+              ]
+            },
+            {
+              "orderId": "111-0000099-0000099",
+              "date": "2026-12-10",
+              "totalNumeric": 42.40,
+              "refundNumeric": 5.00,
+              "payments": ["MasterCard •••• 1234: 2026-12-11: $42.40"],
+              "shipments": [{ "status": "Delivered December 12" }],
+              "items": [
+                { "description": "New Microphone Stand", "quantity": 1, "totalPriceNumeric": 40.00, "asin": "B000000099" }
+              ],
+              "localInvoiceFile": "invoices/111-0000099-0000099.pdf"
+            },
+            {
+              "orderId": "111-0000004-0000004",
+              "date": "2026-10-07",
+              "totalNumeric": 0,
+              "shipments": [{ "status": "Cancelled Your order was cancelled." }],
+              "items": [{ "description": "Cancelled Thing", "quantity": 1, "totalPriceNumeric": 15.00, "asin": "B000000006" }]
+            }
+          ]
+        }
+        """
+        try Data(extractorJSON.utf8).write(to: dir.appendingPathComponent("orders.json"))
+        let extExport = try AmazonExport.read(dir)
+        let second = try PurchaseImporter(context: ctx).importAmazon(extExport)
+
+        XCTAssertEqual(second.added, 1, "only the 1 brand-new order should be imported")
+        XCTAssertEqual(second.itemsAdded, 1)
+        XCTAssertEqual(second.unchanged, 3, "the 3 overlapping orders are skipped")
+        XCTAssertEqual(second.refunds, 1, "only the new extractor order gets its refund set; existing official refund untouched")
+        XCTAssertEqual(second.linked, 1, "new order auto-links to matching card charge")
+        XCTAssertEqual(second.invoicesAttached, 4, "attaches PDF to order1, both shipments of order2, and the new order")
+
+        let psAfter = try purchases()
+        XCTAssertEqual(psAfter.count, 6, "5 original purchases + 1 new purchase = 6 total")
+
+        // Existing order 1 kept tags/notes/link and gained its PDF receipt on both items.
+        XCTAssertEqual(taggedItem.businessUUID, b.uuid)
+        XCTAssertEqual(taggedItem.purpose, "Session gear")
+        XCTAssertEqual(order1.notes, "Keep me")
+        XCTAssertEqual(order1.entryUUID, existingCharge.uuid)
+        for item in order1.sortedItems {
+            XCTAssertEqual(item.files?.map(\.name), ["111-0000001-0000001.pdf"])
+        }
+
+        // Existing 2-shipment order 2 kept its 2 shipments and official refund ($8.48, not overwritten by $9.99) and gained PDF on both shipments.
+        let order2Shipments = psAfter.filter { $0.orderNumber == "111-0000002-0000002" }
+        XCTAssertEqual(order2Shipments.count, 2)
+        XCTAssertEqual(order2Shipments.map(\.refundCents).reduce(0, +), 848)
+        for p in order2Shipments {
+            for item in p.sortedItems {
+                XCTAssertEqual(item.files?.map(\.name), ["111-0000002-0000002.pdf"])
+            }
+        }
+
+        // New extractor order was imported, auto-linked, refunded, and attached its PDF.
+        let newer = try XCTUnwrap(psAfter.first { $0.orderNumber == "111-0000099-0000099" })
+        XCTAssertEqual(newer.totalCents, 4240)
+        XCTAssertEqual(newer.refundCents, 500)
+        XCTAssertEqual(newer.entryUUID, newerCharge.uuid)
+        XCTAssertEqual(newer.sortedItems.first?.files?.map(\.name), ["111-0000099-0000099.pdf"])
+
+        // 3. Re-importing the exact same extractor export is completely idempotent.
+        let third = try PurchaseImporter(context: ctx).importAmazon(extExport)
+        XCTAssertEqual(third.added, 0)
+        XCTAssertEqual(third.itemsAdded, 0)
+        XCTAssertEqual(third.unchanged, 4)
+        XCTAssertEqual(third.invoicesAttached, 0)
+        XCTAssertEqual(third.refunds, 0)
+        XCTAssertEqual(try purchases().count, 6)
+    }
+
+    func testCrossFormatExtractorThenOfficialAvoidsDuplicates() throws {
+        // 1. Import an order from the extractor FIRST (e.g., before Amazon's official export includes it).
+        let extractorJSON = """
+        {
+          "orders": [
+            {
+              "orderId": "111-0000002-0000002",
+              "date": "2026-10-05",
+              "totalNumeric": 21.20,
+              "payments": ["Visa •••• 9876: 2026-10-06: $21.20"],
+              "items": [
+                { "description": "Coffee Mug", "quantity": 1, "totalPriceNumeric": 8.00, "asin": "B000000003" },
+                { "description": "USB-C Cable", "quantity": 1, "totalPriceNumeric": 12.00, "asin": "B000000004" }
+              ]
+            }
+          ]
+        }
+        """
+        let extExport = try AmazonExport.parseExtractorJSON(Data(extractorJSON.utf8))
+        let first = try PurchaseImporter(context: ctx).importAmazon(extExport)
+        XCTAssertEqual(first.added, 1)
+        XCTAssertEqual(first.itemsAdded, 2)
+
+        let b = Business(name: "Studio")
+        ctx.insert(b)
+        let extOrder = try XCTUnwrap(purchases().first)
+        extOrder.sortedItems[0].businessUUID = b.uuid
+        extOrder.notes = "Tagged from extractor"
+
+        // 2. Months later, import the official Amazon export containing BOTH other orders AND 111-0000002-0000002 (as 2 shipments + refund).
+        let second = try PurchaseImporter(context: ctx).importAmazon(export())
+        // Official export has 5 purchases: 2 of them are shipments of 111-0000002-0000002 (skipped), 3 are new.
+        XCTAssertEqual(second.added, 3)
+        XCTAssertEqual(second.unchanged, 2)
+        XCTAssertEqual(second.refunds, 0, "does not modify the extractor-imported order")
+
+        let all = try purchases()
+        XCTAssertEqual(all.count, 4, "1 extractor purchase + 3 non-overlapping official purchases")
+        let overlapping = all.filter { $0.orderNumber == "111-0000002-0000002" }
+        XCTAssertEqual(overlapping.count, 1, "no duplicate shipments added for already-imported extractor order")
+        XCTAssertEqual(overlapping[0].sortedItems[0].businessUUID, b.uuid)
+        XCTAssertEqual(overlapping[0].notes, "Tagged from extractor")
+        XCTAssertEqual(overlapping[0].refundCents, 0)
+    }
+
     /// Optional: dry-run a real Amazon export (set TEST_RUNNER_MACMONEY_AMAZON_FOLDER).
     func testRealAmazonExport() throws {
         guard let path = ProcessInfo.processInfo.environment["MACMONEY_AMAZON_FOLDER"] else { throw XCTSkip("No Amazon folder set") }
@@ -231,5 +609,70 @@ final class PurchaseTests: XCTestCase {
         print("Amazon export: \(e.orders.count) orders, \(e.refunds.count) refunds → \(r)")
         XCTAssertGreaterThan(e.orders.count, 0)
         XCTAssertEqual(try PurchaseImporter(context: ctx).importAmazon(e).added, 0)
+    }
+
+    /// Optional: cross-validate real Amazon export + real extractor output (set TEST_RUNNER_MACMONEY_AMAZON_FOLDER and TEST_RUNNER_MACMONEY_AMAZON_EXTRACTOR_FOLDER).
+    func testRealAmazonCrossFormatImport() throws {
+        guard let officialPath = ProcessInfo.processInfo.environment["MACMONEY_AMAZON_FOLDER"],
+              let extractorPath = ProcessInfo.processInfo.environment["MACMONEY_AMAZON_EXTRACTOR_FOLDER"] else {
+            throw XCTSkip("Set MACMONEY_AMAZON_FOLDER and MACMONEY_AMAZON_EXTRACTOR_FOLDER to run")
+        }
+
+        let official = try AmazonExport.read(URL(fileURLWithPath: officialPath))
+        let extractor = try AmazonExport.read(URL(fileURLWithPath: extractorPath))
+        XCTAssertGreaterThan(official.orders.count, 0)
+        XCTAssertGreaterThan(extractor.orders.count, 0)
+
+        let officialOrderIDs = Set(official.orders.map(\.orderID))
+        let extractorOrderIDs = Set(extractor.orders.map(\.orderID))
+        let overlappingIDs = officialOrderIDs.intersection(extractorOrderIDs)
+        let newExtractorIDs = extractorOrderIDs.subtracting(officialOrderIDs)
+        XCTAssertGreaterThan(overlappingIDs.count, 0, "expected overlap between the two real exports")
+
+        // Direction 1: Official first, then Extractor second.
+        let r1 = try PurchaseImporter(context: ctx).importAmazon(official)
+        let countAfterOfficial = try purchases().count
+        let itemsAfterOfficial = try ctx.fetchCount(FetchDescriptor<PurchaseItem>())
+
+        let r2 = try PurchaseImporter(context: ctx).importAmazon(extractor)
+        let psAfterBoth = try purchases()
+        let itemsAfterBoth = try ctx.fetchCount(FetchDescriptor<PurchaseItem>())
+
+        print("Official→Extractor: official=\(r1) | extractor=\(r2) | overlap=\(overlappingIDs.count) newOnly=\(newExtractorIDs.count)")
+        XCTAssertEqual(r2.added, newExtractorIDs.count, "only non-overlapping paid orders should be added")
+        XCTAssertEqual(r2.unchanged, overlappingIDs.count, "every overlapping order should be skipped")
+        XCTAssertEqual(psAfterBoth.count, countAfterOfficial + newExtractorIDs.count)
+        let expectedNewItems = extractor.orders.filter { newExtractorIDs.contains($0.orderID) }.reduce(0) { $0 + $1.items.count }
+        XCTAssertEqual(itemsAfterBoth, itemsAfterOfficial + expectedNewItems)
+
+        // Ensure no duplicate import keys and no duplicate PurchaseFile paths on any item.
+        let keys = psAfterBoth.compactMap(\.importKey)
+        XCTAssertEqual(keys.count, Set(keys).count, "every purchase importKey must be unique")
+        for p in psAfterBoth {
+            for item in p.items ?? [] {
+                let paths = (item.files ?? []).map(\.path)
+                XCTAssertEqual(paths.count, Set(paths).count, "no duplicate receipt attachments on any item")
+            }
+        }
+
+        // Re-importing extractor again must be a strict no-op.
+        let r3 = try PurchaseImporter(context: ctx).importAmazon(extractor)
+        XCTAssertEqual(r3.added, 0)
+        XCTAssertEqual(r3.itemsAdded, 0)
+        XCTAssertEqual(r3.invoicesAttached, 0)
+        XCTAssertEqual(r3.unchanged, extractor.orders.count)
+
+        // Direction 2: Extractor first, then Official second (fresh in-memory store).
+        let container2 = try ModelContainer(for: Schema(Schema1.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let ctx2 = ModelContext(container2)
+        let rev1 = try PurchaseImporter(context: ctx2).importAmazon(extractor)
+        let rev2 = try PurchaseImporter(context: ctx2).importAmazon(official)
+        let revPurchases = try ctx2.fetch(FetchDescriptor<Purchase>())
+        print("Extractor→Official: extractor=\(rev1) | official=\(rev2) | totalPurchases=\(revPurchases.count)")
+        XCTAssertEqual(rev1.added, extractor.orders.count)
+        for id in overlappingIDs {
+            let matching = revPurchases.filter { $0.orderNumber == id }
+            XCTAssertEqual(matching.count, 1, "overlapping order \(id) must not be duplicated when official export is imported second")
+        }
     }
 }

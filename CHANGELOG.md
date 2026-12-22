@@ -2,6 +2,17 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.14.0] - 2026-12-22
+
+### Added
+- **Amazon Order Extractor Import & Cross-Format Deduplication (`AmazonExport.swift`, `PurchaseImporter.swift`, `PurchasesView.swift`):**
+  - Auto-detects both Amazon's official "Request Your Data" (`Your Orders`) export and Amazon Order Extractor outputs (`orders.json`, or `orders.csv`/`items.csv` fallback, or the output directory) in **Import Amazon Orders…**, window drag-and-drop, and `BankImportView` without misrouting companion files (`report.html`, `invoices/*`) or double-reading nested subdirectories.
+  - Added bidirectional Order ID deduplication (`amazon-extractor:<orderID>` vs. `amazon:<orderID>|<shipDate>`) so overlapping orders—including split-shipment orders—are never duplicated in either import order while preserving existing tags, purposes, notes, refunds, and charge links, and keeping multi-shipment official re-imports working as before.
+  - Proportionally allocates order-level tax, shipping, and discounts across line items using exact integer largest-remainder math so item amounts sum to the order grand total for accurate business reporting and credit card auto-linking.
+  - Parses card last-4, gift card usage, and card charge dates from extractor payment strings, and skips cancelled and `$0` orders as well as CSV `TOTAL` rows.
+  - Automatically attaches local PDF invoices (falling back to HTML) as `PurchaseFile` receipt references on both newly imported orders and matching already-imported orders without duplicating attachments, and reports attached invoice counts in the import summary.
+  - Added synthetic unit tests and an optional env-var-gated cross-format real-data test (`TEST_RUNNER_MACMONEY_AMAZON_FOLDER` + `TEST_RUNNER_MACMONEY_AMAZON_EXTRACTOR_FOLDER`) in `PurchaseTests.swift`.
+
 ## [0.13.3] - 2026-12-21
 
 ### Fixed

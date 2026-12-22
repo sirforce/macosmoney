@@ -21,6 +21,7 @@ struct PurchaseImporter {
         var unchanged = 0
         var refunds = 0
         var linked = 0
+        var invoicesAttached = 0
     }
 
     @discardableResult
@@ -28,52 +29,62 @@ struct PurchaseImporter {
         var result = Result()
         let existing = (try? context.fetch(FetchDescriptor<Purchase>(predicate: #Predicate { $0.importKey != nil }))) ?? []
         var byKey: [String: Purchase] = [:]
-        for p in existing { if let k = p.importKey { byKey[k] = p } }
+        var byOrder: [String: [Purchase]] = [:]
+        for p in existing {
+            if let k = p.importKey { byKey[k] = p }
+            if !p.orderNumber.isEmpty { byOrder[p.orderNumber, default: []].append(p) }
+        }
 
         for order in export.orders {
-            let purchase: Purchase
-            let isNew = byKey[order.importKey] == nil
-            if let p = byKey[order.importKey] {
-                purchase = p
-            } else {
-                purchase = Purchase(vendor: "Amazon", date: order.date)
-                purchase.shipDate = order.shipDate
-                purchase.orderNumber = order.orderID
-                purchase.source = order.digital ? "amazonDigital" : "amazon"
-                purchase.importKey = order.importKey
-                purchase.cardLast4 = order.cardLast4
-                purchase.usedGiftCard = order.usedGiftCard
-                context.insert(purchase)
-                byKey[order.importKey] = purchase
-                result.added += 1
+            if let existingPurchase = byKey[order.importKey] {
+                if order.fromExtractor {
+                    result.invoicesAttached += attachInvoices(order.invoiceURLs, to: [existingPurchase])
+                    result.unchanged += 1
+                    continue
+                }
+                let addedAny = addMissingItems(from: order, to: existingPurchase, result: &result)
+                if !addedAny { result.unchanged += 1 }
+                continue
             }
-            let known = Set((purchase.items ?? []).compactMap(\.importKey))
-            var seen: [String: Int] = [:]
-            var addedAny = false
-            for item in order.items {
-                let base = "\(order.importKey)|\(item.asin)|\(item.amountCents)"
-                let n = seen[base, default: 0]
-                seen[base] = n + 1
-                let key = n == 0 ? base : "\(base)#\(n)"
-                guard !known.contains(key) else { continue }
-                let i = PurchaseItem(name: item.name, amountCents: item.amountCents)
-                i.asin = item.asin
-                i.department = item.department
-                i.quantity = item.quantity
-                i.importKey = key
-                context.insert(i)
-                i.purchase = purchase
-                result.itemsAdded += 1
-                addedAny = true
+
+            if let matches = byOrder[order.orderID], !matches.isEmpty {
+                let hasExtractor = matches.contains { $0.importKey?.hasPrefix("amazon-extractor:") == true }
+                if order.fromExtractor {
+                    result.invoicesAttached += attachInvoices(order.invoiceURLs, to: matches)
+                    result.unchanged += 1
+                    continue
+                }
+                if hasExtractor {
+                    result.unchanged += 1
+                    continue
+                }
             }
-            if !isNew && !addedAny { result.unchanged += 1 }
+
+            let purchase = Purchase(vendor: "Amazon", date: order.date)
+            purchase.shipDate = order.shipDate
+            purchase.orderNumber = order.orderID
+            purchase.source = order.digital ? "amazonDigital" : "amazon"
+            purchase.importKey = order.importKey
+            purchase.cardLast4 = order.cardLast4
+            purchase.usedGiftCard = order.usedGiftCard
+            context.insert(purchase)
+            byKey[order.importKey] = purchase
+            byOrder[order.orderID, default: []].append(purchase)
+            result.added += 1
+
+            _ = addMissingItems(from: order, to: purchase, result: &result)
+            result.invoicesAttached += attachInvoices(order.invoiceURLs, to: [purchase])
         }
 
         // Refunds belong to the order; they go on its first shipment. Set, not added, so a
-        // re-import doesn't count them twice.
-        let byOrder = Dictionary(grouping: byKey.values, by: \.orderNumber)
+        // re-import doesn't count them twice. Cross-format imports leave existing orders untouched.
         for (id, refunds) in Dictionary(grouping: export.refunds, by: \.orderID) {
-            guard let p = byOrder[id]?.min(by: { $0.chargeDate < $1.chargeDate }) else { continue }
+            let fromExtractor = refunds.allSatisfy(\.fromExtractor)
+            let matching = (byOrder[id] ?? []).filter { p in
+                let isExtractor = p.importKey?.hasPrefix("amazon-extractor:") == true
+                return fromExtractor ? isExtractor : !isExtractor
+            }
+            guard let p = matching.min(by: { $0.chargeDate < $1.chargeDate }) else { continue }
             let total = refunds.reduce(0) { $0 + $1.cents }
             if p.refundCents != total {
                 p.refundCents = total
@@ -85,6 +96,56 @@ struct PurchaseImporter {
         result.linked = autoLink(Array(byKey.values))
         try context.save()
         return result
+    }
+
+    private func addMissingItems(from order: AmazonExport.Order, to purchase: Purchase, result: inout Result) -> Bool {
+        let known = Set((purchase.items ?? []).compactMap(\.importKey))
+        var seen: [String: Int] = [:]
+        var addedAny = false
+        for item in order.items {
+            let base = "\(order.importKey)|\(item.asin)|\(item.amountCents)"
+            let n = seen[base, default: 0]
+            seen[base] = n + 1
+            let key = n == 0 ? base : "\(base)#\(n)"
+            guard !known.contains(key) else { continue }
+            let i = PurchaseItem(name: item.name, amountCents: item.amountCents)
+            i.asin = item.asin
+            i.department = item.department
+            i.quantity = item.quantity
+            i.importKey = key
+            context.insert(i)
+            i.purchase = purchase
+            result.itemsAdded += 1
+            addedAny = true
+        }
+        return addedAny
+    }
+
+    /// Attaches local invoice file(s) to every item in `purchases` that doesn't already reference them.
+    /// Returns how many purchases received at least one new attachment.
+    private func attachInvoices(_ urls: [URL], to purchases: [Purchase]) -> Int {
+        guard !urls.isEmpty else { return 0 }
+        let normalized = urls.map(\.standardizedFileURL)
+        var attachedPurchases = 0
+        for purchase in purchases {
+            var attachedThisPurchase = false
+            for item in purchase.items ?? [] {
+                var have = Set((item.files ?? []).map { URL(fileURLWithPath: $0.path).standardizedFileURL.path })
+                for existing in item.files ?? [] {
+                    if let located = existing.locate() {
+                        have.insert(located.standardizedFileURL.path)
+                    }
+                }
+                for url in normalized where have.insert(url.path).inserted {
+                    let f = PurchaseFile(url: url)
+                    context.insert(f)
+                    f.item = item
+                    attachedThisPurchase = true
+                }
+            }
+            if attachedThisPurchase { attachedPurchases += 1 }
+        }
+        return attachedPurchases
     }
 
     // MARK: Linking to charges

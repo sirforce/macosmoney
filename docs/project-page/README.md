@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.13.3 |
+| **Status** | Pre-release, version 0.14.0 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -75,7 +75,7 @@ One register per account, built to feel like Money's—with bulk tax-prep tools.
 
 What was bought, item by item, linked to the charge that paid for it.
 
-- Import a whole Amazon order history; shipments link to their card charges automatically
+- Import Amazon order history from official exports or Amazon Order Extractor (with cross-format deduplication, automatic PDF invoice receipts, and card-charge linking)
 - Itemize any charge by hand, from any store
 - Assign individual items in the same order to different businesses or personal, with Schedule C line, business-use %, purpose, and custom tags
 - Reviewed business purchase items roll straight into Schedule C and Profit & Loss using the linked charge date without double-counting the card charge

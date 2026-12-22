@@ -2,6 +2,12 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.14.0
+
+- **Alternative Amazon Order Extractor Import:** **Import Amazon Orders…** (and window drag-and-drop) now automatically detects and imports exports from the Amazon Order Extractor (`orders.json`, or `orders.csv`/`items.csv` fallback, or the output folder) alongside Amazon's official "Request Your Data" (`Your Orders`) export.
+- **Cross-Format Duplicate Prevention:** Orders are matched by Amazon Order ID in both directions—whether you import Amazon's official export first and the extractor later, or the extractor first and Amazon's official export later—so overlapping orders (including multi-shipment orders) are never duplicated and your existing business/personal tags, notes, and charge links stay untouched. Cancelled and `$0` orders are skipped automatically.
+- **Accurate Item Totals & Automatic Invoice Receipts:** Order-level tax, shipping, and discounts from the extractor are allocated proportionally across items so totals match card charges for automatic linking. Local PDF invoices (falling back to HTML) downloaded by the extractor are automatically attached as receipt links on both newly imported and matching already-imported orders without duplicating attachments.
+
 ## 0.13.3
 
 - **Faster Date Editing in Account Registers:** Double-clicking a transaction's **Date** in the register now jumps straight into the date field with the **calendar day** highlighted and ready to edit, so you can type a new day or use the ↑/↓ keys without stepping past the month first (and still use ←/→ when you want to change the month or year).
