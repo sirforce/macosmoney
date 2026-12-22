@@ -76,7 +76,7 @@ One register per account, built to feel like Money's—with bulk tax-prep tools.
 
 What was bought, item by item, linked to the charge that paid for it.
 
-- Import Amazon order history from official exports or Amazon Order Extractor (with cross-format deduplication, automatic PDF invoice receipts, and card-charge linking)
+- Import Amazon orders from Amazon's own export or Amazon Order Extractor. Nothing is added twice, saved invoices become receipts, and orders link to their card charges.
 - Itemize any charge by hand, from any store
 - Assign individual items in the same order to different businesses or personal, with Schedule C line, business-use %, purpose, and custom tags
 - Reviewed business purchase items roll straight into Schedule C and Profit & Loss using the linked charge date without double-counting the card charge
