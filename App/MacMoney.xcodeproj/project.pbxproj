@@ -27,11 +27,13 @@
 		317FF1CA59631F80DA18B9EB /* PurchaseModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B0CFEBBE0EFC3EF29A543B3 /* PurchaseModels.swift */; };
 		39A26867233E37BF48835BAF /* BackupViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FFA8C54D7D203126D4F2B75 /* BackupViews.swift */; };
 		3A5A9E253D2465A35F5E0002 /* TaxPrepTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DE61CFAB63A723F2B662E88 /* TaxPrepTests.swift */; };
+		3D7FC1A85B550C87551D8C44 /* MileageImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C5868D1F62FD815E0551ECE /* MileageImportTests.swift */; };
 		4057E6C952F4BD3493236C97 /* TagComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A29F0C42A4F7D3499E620C /* TagComponents.swift */; };
 		41B6976D839804B7A8EDF1C0 /* ScheduleC.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99885047A8A897C6A5782C47 /* ScheduleC.swift */; };
 		4253ADC378576EC7703E8502 /* BillStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 908346A220DEFF9A0FAF9724 /* BillStore.swift */; };
 		43420DE413C02860775B9EF9 /* Forecast.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FAD3ABB7E2DA736D7CD645 /* Forecast.swift */; };
 		435E46DCD05D167CD3D03B83 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A97E2530E0DA1B56E323784 /* Updater.swift */; };
+		49319E534959FD8BF57EB2F2 /* MileageImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB967C056CE5565A3D849F2 /* MileageImport.swift */; };
 		4B4B908B83D6A457F238FEC8 /* TestHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A644230EDEFCBC9B1830E6 /* TestHost.swift */; };
 		4CD1DD1D895E7B4FE1308D80 /* TagsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D025FD5215BC2433317196A2 /* TagsView.swift */; };
 		4E0B517E0136DE3815FAE0A7 /* EntryUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673D1CCE0FF1899AB1A36172 /* EntryUndo.swift */; };
@@ -94,6 +96,7 @@
 		F579143FBEB686EB07334FB1 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA88E0AC8FFFD60CC8DE7D56 /* ImportView.swift */; };
 		F9EC6674A431896EA84F9697 /* BackupCrypto.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99617E67E0C40481476B6A51 /* BackupCrypto.swift */; };
 		FB72153D190E24C0CE5279EB /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108D3C88D81CDF3ABD9E4F26 /* ContentView.swift */; };
+		FBF8AFBE2B5DC7FD17AF7686 /* MileageImportSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6E438B4BAC317D62F27F404 /* MileageImportSheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -156,6 +159,7 @@
 		8645046D4C506752C5ACFC93 /* RegisterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterView.swift; sourceTree = "<group>"; };
 		89D4D82A3EFC5A551DCB4C27 /* MacMoney.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMoney.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8A341B17587506BC2AD96DD7 /* Reconcile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reconcile.swift; sourceTree = "<group>"; };
+		8C5868D1F62FD815E0551ECE /* MileageImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MileageImportTests.swift; sourceTree = "<group>"; };
 		8D4FB5F3BB8CB77CD06F9AF3 /* AssetImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssetImportSheet.swift; sourceTree = "<group>"; };
 		8FA731FE10C24AE87B277CE7 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		908346A220DEFF9A0FAF9724 /* BillStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillStore.swift; sourceTree = "<group>"; };
@@ -189,6 +193,8 @@
 		D991AB965B37449B8564460F /* FindView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindView.swift; sourceTree = "<group>"; };
 		DE5C907D98CBB614607D49EF /* TaxPrep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaxPrep.swift; sourceTree = "<group>"; };
 		E6CA359EF670E3EC6C60745C /* BusinessSetupViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BusinessSetupViews.swift; sourceTree = "<group>"; };
+		E6E438B4BAC317D62F27F404 /* MileageImportSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MileageImportSheet.swift; sourceTree = "<group>"; };
+		EAB967C056CE5565A3D849F2 /* MileageImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MileageImport.swift; sourceTree = "<group>"; };
 		EC8C2AB370A42CF87F721D16 /* ReconcileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReconcileTests.swift; sourceTree = "<group>"; };
 		EE8A710224C16BEF698D294D /* EntryFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryFormView.swift; sourceTree = "<group>"; };
 		F40ECDE037A460EBC41AEF9B /* DataCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataCheck.swift; sourceTree = "<group>"; };
@@ -231,6 +237,7 @@
 				A58C53B6ABF1DB41A141D490 /* DemoDataTests.swift */,
 				CF3BD7E28DA61415B4B7A094 /* EntryUndoTests.swift */,
 				4A35A7BB8FE31DB9A1DA8571 /* ImportTests.swift */,
+				8C5868D1F62FD815E0551ECE /* MileageImportTests.swift */,
 				96420E312929675B01E642DF /* PresetAndCurveTests.swift */,
 				D6DA3EAC8B20B54B8124E51F /* PurchaseTests.swift */,
 				EC8C2AB370A42CF87F721D16 /* ReconcileTests.swift */,
@@ -249,6 +256,7 @@
 				690F3D2ED8246DE3638A8D29 /* AssetsView.swift */,
 				E6CA359EF670E3EC6C60745C /* BusinessSetupViews.swift */,
 				303D27809B5A603AF544C1B8 /* BusinessView.swift */,
+				E6E438B4BAC317D62F27F404 /* MileageImportSheet.swift */,
 				335098EA8D132FE68B248C00 /* TagTransactionsView.swift */,
 				BBA99363292C6B8664864810 /* TaxPrepView.swift */,
 			);
@@ -325,6 +333,7 @@
 				673D1CCE0FF1899AB1A36172 /* EntryUndo.swift */,
 				C9FAD3ABB7E2DA736D7CD645 /* Forecast.swift */,
 				539B75057124365D366BD2C6 /* LedgerIndex.swift */,
+				EAB967C056CE5565A3D849F2 /* MileageImport.swift */,
 				8A341B17587506BC2AD96DD7 /* Reconcile.swift */,
 				FEB314043D5F0DBEF672AF2C /* ReportPeriod.swift */,
 				99885047A8A897C6A5782C47 /* ScheduleC.swift */,
@@ -579,6 +588,8 @@
 				74D8E146C4C44737CB1E8471 /* LedgerBulkComponents.swift in Sources */,
 				F2F5582793834DE1E5CE2822 /* LedgerIndex.swift in Sources */,
 				817AD3B514FC725D078DECC4 /* MacMoneyApp.swift in Sources */,
+				49319E534959FD8BF57EB2F2 /* MileageImport.swift in Sources */,
+				FBF8AFBE2B5DC7FD17AF7686 /* MileageImportSheet.swift in Sources */,
 				52FA8F3182C31F264BF33982 /* Models.swift in Sources */,
 				E35D3D2E918320F68A053163 /* MoneyExportFile.swift in Sources */,
 				C34DA8775BBCB5E5A6C98519 /* MoneyImporter.swift in Sources */,
@@ -623,6 +634,7 @@
 				9D7F699CCE8D5A757DE0DC25 /* DemoDataTests.swift in Sources */,
 				D93591A66CFFEBAB848E7F46 /* EntryUndoTests.swift in Sources */,
 				60B635BFF5D8C7429D3B7524 /* ImportTests.swift in Sources */,
+				3D7FC1A85B550C87551D8C44 /* MileageImportTests.swift in Sources */,
 				9B76DD89599E226E218537B2 /* PresetAndCurveTests.swift in Sources */,
 				1C28DD8D50CD216CE922C061 /* PurchaseTests.swift in Sources */,
 				9284C553972547C175FC4060 /* ReconcileTests.swift in Sources */,
@@ -700,7 +712,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.14.3;
+				MARKETING_VERSION = 0.15.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -797,7 +809,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.14.3;
+				MARKETING_VERSION = 0.15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

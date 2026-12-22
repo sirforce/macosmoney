@@ -1,6 +1,6 @@
 # MacMoney
 
-**Version 0.14.3** (pre-release)
+**Version 0.15.0** (pre-release)
 
 A native macOS replacement for **Microsoft Money Plus Sunset Edition**. It imports your `.mny` file with its whole history and keeps the way Money works: registers, flags, bills & deposits, payee reports and forecasting. It also adds things Money never had, including custom tags across registers and purchases, multi-business Schedule C tracking, automated payee rules, and a Tax Prep workspace with accountant export packages.
 
@@ -101,6 +101,7 @@ Your financial data never leaves your Mac. The only network request MacMoney mak
 - [Release Notes](docs/release-notes.md): user-facing notes for each release
 - [Importing from Money](docs/importing-from-money.md): the converter, re-import rules and troubleshooting
 - [Backup & Restore](docs/backup-and-restore.md): automatic backups, restoring, data file checks
+- [Importing Mileage from MileIQ](docs/importing-mileage.md): bringing in drives, and importing again after corrections
 - [Importing Assets and Depreciation](docs/importing-assets.md): bringing in an existing depreciation schedule, with notes for AI agents
 - [Schedule C & Businesses](docs/schedule-c.md): setting up businesses, tagging, vehicles, Tax Prep and reports
 - [Architecture](docs/architecture.md): code layout, data model, performance design

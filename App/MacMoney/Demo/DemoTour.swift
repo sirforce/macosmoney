@@ -72,6 +72,7 @@ enum DemoTour {
         DemoScene(name: "business-purchases", business: "Juniper Lane Studio", presets: ["business.tab": "Purchases"]),
         DemoScene(name: "tag-transactions", business: "Tidepool Prints", presets: ["business.tab": "Tag Transactions"]),
         DemoScene(name: "vehicles-and-mileage", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage"]),
+        DemoScene(name: "mileage-import", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage", "vehicles.import": "1"]),
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
         DemoScene(name: "assets-filtered", business: "Juniper Lane Studio",
                   presets: ["business.tab": "Assets", "business.lastYear": "1", "assets.show": "In Use", "assets.search": "macrs camera"]),
@@ -84,6 +85,27 @@ enum DemoTour {
         DemoScene(name: "backups", account: "Joint Checking", sheet: "backups"),
         DemoScene(name: "check-data-file", account: "Joint Checking", sheet: "dataCheck"),
     ]
+
+    /// An invented MileIQ report, laid out like the real one.
+    static let mileIQSample = """
+    rates >>>,business $,0.76,medical $,0.235,charity $,0.14,moving $,0.235
+
+    SUMMARY
+
+    VEHICLE,ODOMETER (START OF YEAR),BUSINESS,COMMUTE
+    Family Crossover,0,"=SUMIFS(G12:G16, L12:L16, A6)",0
+
+    DETAILED LOG
+
+    START_DATE*,END_DATE*,CATEGORY*,START*,STOP*,RATE,MILES*,MILES_VALUE,PARKING,TOLLS,TOTAL,VEHICLE,PURPOSE,NOTES
+    06/29/2026 09:05,06/29/2026 09:31,Business,Office,Harbor & Pine Outfitters,0.725,11.4,8.27,0,0,8.27,Family Crossover,Customer Visit,Catalog review
+    07/02/2026 13:10,07/02/2026 13:44,Business,Office,Tamarack Brewing Co.,0.76,18.7,14.21,4.00,0,18.21,Family Crossover,Customer Visit,Site photos
+    07/02/2026 15:20,07/02/2026 15:52,Business,Tamarack Brewing Co.,Office,0.76,18.6,14.14,0,0,14.14,Family Crossover,Business,
+    07/03/2026 08:12,07/03/2026 08:30,Personal,Home,Office,0,6.2,0,0,0,0,Family Crossover,Commute,
+    07/04/2026 10:00,07/04/2026 10:25,Personal,Home,Lake Park,0,9.8,0,0,0,0,Weekend Truck,Personal,
+    Totals,,,,,,64.7,,4.00,0
+
+    """
 
     static func run(context: ModelContext) async {
         guard let folder else { return }

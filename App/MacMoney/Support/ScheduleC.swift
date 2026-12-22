@@ -140,7 +140,7 @@ struct ScheduleCReport {
         let tagLookup = TagStore.lookup(allTags)
         let bid = business.persistentModelID
         let buuid = business.uuid
-        let rates = MileageRates.all(AppSettings.current(in: context))
+        let rates = MileageRates(AppSettings.current(in: context))
 
         // Resolve linked register entries for purchases (including charges just across the date boundary).
         var entryByUUID: [UUID: Entry] = [:]
@@ -183,11 +183,10 @@ struct ScheduleCReport {
                     switch t.kind {
                     case .business:
                         s.businessTenths += t.tenthMiles
-                        let year = Day.year(of: t.date)
-                        if let rate = rates[year] {
-                            s.standardMileageCents += Int((Double(t.tenthMiles) / 10 * rate).rounded())
+                        if let value = rates.value(tenthMiles: t.tenthMiles, on: t.date) {
+                            s.standardMileageCents += value
                         } else {
-                            missing.insert(year)
+                            missing.insert(Day.year(of: t.date))
                         }
                     case .commuting: s.commutingTenths += t.tenthMiles
                     case .personal: s.personalTenths += t.tenthMiles

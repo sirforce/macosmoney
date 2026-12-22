@@ -218,6 +218,11 @@ final class MileageEntry {
     var tenthMiles: Int = 0
     var kindRaw: String = MileageKind.business.rawValue
     var purpose: String = ""
+    /// Where the drive began and ended, when it was imported.
+    var startPlace: String = ""
+    var endPlace: String = ""
+    /// Identifies an imported drive ("mileiq:…") so importing again updates it. Empty if typed in.
+    var sourceKey: String = ""
 
     init(date: Date, tenthMiles: Int, kind: MileageKind, purpose: String) {
         self.date = date
@@ -229,11 +234,37 @@ final class MileageEntry {
     var kind: MileageKind { MileageKind(rawValue: kindRaw) ?? .business }
 }
 
-/// IRS standard mileage rates in cents per mile, editable in the app (the IRS sets a new rate
-/// each year; check irs.gov and update when it's announced). Edits are kept in `AppSettings`.
-enum MileageRates {
-    // 2022 had two rates (58.5¢ Jan–Jun, 62.5¢ Jul–Dec), so it is left for the user to enter.
-    static let builtIn: [Int: Double] = [2021: 56, 2023: 65.5, 2024: 67, 2025: 70]
+/// IRS standard mileage rates for business, in cents per mile (irs.gov/tax-professionals/standard-mileage-rates).
+/// Editable in the app for new years; edits are kept in `AppSettings`.
+struct MileageRates {
+    static let builtIn: [Int: Double] = [
+        2015: 57.5, 2016: 54, 2017: 53.5, 2018: 54.5, 2019: 58, 2020: 57.5,
+        2021: 56, 2022: 58.5, 2023: 65.5, 2024: 67, 2025: 70, 2026: 72.5,
+    ]
+    /// The rate from July 1, in years the IRS changed it midway.
+    static let builtInLate: [Int: Double] = [2022: 62.5, 2026: 76]
+
+    let rates: [Int: Double]
+    let late: [Int: Double]
+
+    init(_ settings: AppSettings) {
+        let edited = settings.mileageRates
+        rates = Self.all(settings)
+        // A different rate entered for the year (a blended one, say) covers the whole year.
+        late = Self.builtInLate.filter { edited[$0.key] == nil || edited[$0.key] == Self.builtIn[$0.key] }
+            .merging(settings.lateMileageRates) { _, new in new }
+    }
+
+    func cents(on date: Date) -> Double? {
+        let year = Day.year(of: date)
+        if Day.calendar.component(.month, from: date) >= 7, let rate = late[year] { return rate }
+        return rates[year]
+    }
+
+    /// What a drive is worth at the standard rate, in cents.
+    func value(tenthMiles: Int, on date: Date) -> Int? {
+        cents(on: date).map { Int((Double(tenthMiles) / 10 * $0).rounded()) }
+    }
 
     static func all(_ settings: AppSettings) -> [Int: Double] {
         builtIn.merging(settings.mileageRates) { _, new in new }

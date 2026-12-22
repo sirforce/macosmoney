@@ -8,6 +8,8 @@ final class AppSettings {
     var created: Date = Date()
     /// Mileage rates entered or changed, cents per mile by year ({"2026": 72.5}).
     var mileageRatesJSON: String = ""
+    /// July–December rates, for years the IRS changed the rate midway.
+    var lateMileageRatesJSON: String = ""
     /// Purchases from this day on count as needing review.
     var purchasesReviewFrom: Date?
     /// The business that B tags purchase items for.
@@ -31,6 +33,11 @@ final class AppSettings {
     var mileageRates: [Int: Double] {
         get { (try? JSONDecoder().decode([Int: Double].self, from: Data(mileageRatesJSON.utf8))) ?? [:] }
         set { mileageRatesJSON = String(decoding: (try? JSONEncoder().encode(newValue)) ?? Data(), as: UTF8.self) }
+    }
+
+    var lateMileageRates: [Int: Double] {
+        get { (try? JSONDecoder().decode([Int: Double].self, from: Data(lateMileageRatesJSON.utf8))) ?? [:] }
+        set { lateMileageRatesJSON = String(decoding: (try? JSONEncoder().encode(newValue)) ?? Data(), as: UTF8.self) }
     }
 
     static let defaultReviewFrom = Day.date(year: 2026, month: 1, day: 1)

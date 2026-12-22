@@ -2,6 +2,14 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.15.0
+
+- **Import Drives from MileIQ:** In a business's **Vehicles & Mileage** tab, choose **Import from MileIQ…** and pick a report saved as CSV. Choose which vehicle each one belongs to, and check the drives and mileage totals before anything is saved. MacMoney backs up first.
+- **Import Again After Corrections:** Change drives in MileIQ, download the report again and import it. Drives already here are updated, not added twice, and you can remove ones you've since deleted or joined. Trips you typed in are never changed.
+- **Two Mileage Rates in One Year:** The IRS raised the 2026 rate from 72.5¢ to 76¢ on July 1. Each trip now uses the rate for its date, so your 2026 mileage deduction may go up. **IRS Rates…** now includes 2015 through 2026.
+- **Better Trip List:** Click a heading to sort, see where imported drives began and ended, and select several trips to delete together.
+- **New Guide:** *Importing Mileage from MileIQ* covers getting the report ready, correcting drives and what to check with your accountant.
+
 ## 0.14.3
 
 - **Better Assets Screen:** The asset list now fills the window. Click a column heading to sort, search by name, method or notes, or show only assets that are **In Use**, **Retired** or **Over Cost**. Totals at the top show line 13 for the year, total cost, how much has been depreciated and how much is left.

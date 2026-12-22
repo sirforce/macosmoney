@@ -217,6 +217,14 @@ struct VehiclesView: View {
     let business: Business
     @State private var selection: PersistentIdentifier?
     @State private var showRates = false
+    @State private var picking = false
+    @State private var plan: PlanBox?
+    @State private var message: String?
+
+    private struct PlanBox: Identifiable {
+        let id = UUID()
+        let plan: MileageImport
+    }
 
     private var vehicles: [Vehicle] { (business.vehicles ?? []).sorted { $0.name < $1.name } }
 
@@ -226,10 +234,14 @@ struct VehiclesView: View {
                 List(vehicles, selection: $selection) { v in
                     Label(v.name, systemImage: "car").foregroundStyle(v.isActive ? .primary : .secondary)
                 }
-                HStack {
-                    Button { addVehicle() } label: { Label("Add Vehicle", systemImage: "plus") }
-                    Spacer()
-                    Button("IRS Rates…") { showRates = true }
+                VStack(alignment: .leading, spacing: 8) {
+                    Button { picking = true } label: { Label("Import from MileIQ…", systemImage: "square.and.arrow.down") }
+                        .help("Bring in drives from a MileIQ report saved as CSV. Importing again updates the same drives.")
+                    HStack {
+                        Button { addVehicle() } label: { Label("Add Vehicle", systemImage: "plus") }
+                        Spacer()
+                        Button("IRS Rates…") { showRates = true }
+                    }
                 }
                 .padding(8)
             }
@@ -246,7 +258,27 @@ struct VehiclesView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(isPresented: $showRates) { MileageRatesEditor() }
-        .onAppear { if selection == nil { selection = vehicles.first?.persistentModelID } }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.commaSeparatedText, .plainText]) { result in
+            do {
+                let url = try result.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                plan = PlanBox(plan: MileageImport(csv: String(decoding: try Data(contentsOf: url), as: UTF8.self)))
+            } catch { message = error.localizedDescription }
+        }
+        .sheet(item: $plan) { box in
+            MileageImportSheet(business: business, plan: box.plan) { summary in
+                if selection == nil { selection = vehicles.first?.persistentModelID }
+                message = summary
+            }
+        }
+        .alert("Import from MileIQ", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK") {}
+        } message: { Text(message ?? "") }
+        .onAppear {
+            if selection == nil { selection = vehicles.first?.persistentModelID }
+            if DemoTour.preset("vehicles.import") != nil { plan = PlanBox(plan: MileageImport(csv: DemoTour.mileIQSample)) }
+        }
     }
 
     private func addVehicle() {
@@ -267,6 +299,11 @@ private struct VehicleDetail: View {
     @State private var newKind: MileageKind = .business
     @State private var newPurpose = ""
     @State private var odometer = ""
+    @State private var selected: Set<PersistentIdentifier> = []
+    @State private var deleting: Set<PersistentIdentifier> = []
+
+    /// Only imported drives say where they began and ended.
+    private var hasPlaces: Bool { trips.contains { !$0.startPlace.isEmpty || !$0.endPlace.isEmpty } }
 
     private var trips: [MileageEntry] {
         (vehicle.trips ?? []).filter { Day.year(of: $0.date) == year }.sorted { $0.date > $1.date }
@@ -317,19 +354,32 @@ private struct VehicleDetail: View {
             }
             .padding(12)
 
-            Table(trips) {
-                TableColumn("Date") { t in Text(Day.string(t.date)).monospacedDigit() }.width(80)
-                TableColumn("Miles") { t in Text(String(format: "%.1f", Double(t.tenthMiles) / 10)).monospacedDigit() }.width(70)
-                TableColumn("Type") { t in Text(t.kind.title) }.width(90)
-                TableColumn("Purpose") { t in Text(t.purpose) }
-            }
-            .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-                Button("Delete Trip", role: .destructive) {
-                    for id in ids { if let t = context.model(for: id) as? MileageEntry { context.delete(t) } }
-                    try? context.save()
-                }
-            }
+            FastTable(rows: trips, columns: [
+                FastColumn("Date", width: 84, min: 76, max: 110, monospaced: true, text: { Day.string($0.date) }).sorted { $0.date },
+                FastColumn("Miles", width: 64, min: 56, max: 90, align: .right, monospaced: true, text: { MileageImport.miles($0.tenthMiles) })
+                    .sorted { $0.tenthMiles },
+                FastColumn("Type", width: 90, min: 76, max: 120, text: { $0.kind.title },
+                           style: { FastCellStyle(dimmed: $0.kind != .business) }).sortedText { $0.kind.title },
+                FastColumn("Purpose", width: 190, min: 90, text: { $0.purpose }, style: { FastCellStyle(tooltip: $0.purpose) }).sortedText { $0.purpose },
+            ] + (hasPlaces ? [
+                FastColumn("From", width: 150, min: 70, text: { $0.startPlace }, style: { FastCellStyle(dimmed: true, tooltip: $0.startPlace) })
+                    .sortedText { $0.startPlace },
+                FastColumn("To", width: 150, min: 70, text: { $0.endPlace }, style: { FastCellStyle(dimmed: true, tooltip: $0.endPlace) })
+                    .sortedText { $0.endPlace },
+            ] : []), selection: $selected, autosave: hasPlaces ? "TripsWithPlaces" : "Trips", fitsWidth: true, defaultSort: ("Date", false),
+            menu: { ids in [.button(ids.count == 1 ? "Delete Trip…" : "Delete \(ids.count) Trips…") { deleting = ids }] },
+            onDelete: { deleting = $0 })
+            .id(hasPlaces)   // the table's columns are fixed once it's made
         }
+        .confirmationDialog(deleting.count == 1 ? "Delete this trip?" : "Delete \(deleting.count) trips?",
+                            isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } })) {
+            Button("Delete", role: .destructive) {
+                for t in (vehicle.trips ?? []) where deleting.contains(t.persistentModelID) { context.delete(t) }
+                try? context.save()
+                deleting = []
+                selected = []
+            }
+        } message: { Text("Their miles come off this vehicle's totals and Schedule C.") }
         .onAppear { odometer = vehicle.yearTotals[String(year)].map(String.init) ?? "" }
         .onChange(of: year) { odometer = vehicle.yearTotals[String(year)].map(String.init) ?? "" }
     }
@@ -349,18 +399,25 @@ private struct VehicleDetail: View {
 private struct MileageRatesEditor: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @State private var rates: [(year: Int, cents: String)] = []
+    @State private var rates: [(year: Int, cents: String, late: String)] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("IRS Standard Mileage Rates").font(.title2.bold())
-            Text("Cents per business mile. The IRS publishes a new rate each year (irs.gov) — add it here when announced. 2022 had two rates (58.5¢ Jan–Jun, 62.5¢ Jul–Dec); enter a blended rate or split trips yourself.")
+            Text("Cents per business mile. The IRS publishes a new rate each year (irs.gov); add it here when announced. Fill in From July 1 only for a year the IRS changed the rate midway, as in 2022 and 2026.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Grid(alignment: .leading) {
+                GridRow {
+                    Text("Year")
+                    Text("¢ per mile")
+                    Text("From July 1")
+                }
+                .font(.caption).foregroundStyle(.secondary)
                 ForEach($rates, id: \.year) { $r in
                     GridRow {
                         Text(String(r.year))
-                        TextField("¢/mile", text: $r.cents).frame(width: 100)
+                        TextField("¢/mile", text: $r.cents, prompt: Text("¢/mile")).labelsHidden().frame(width: 100)
+                        TextField("From July 1", text: $r.late, prompt: Text("same")).labelsHidden().frame(width: 100)
                     }
                 }
             }
@@ -368,9 +425,17 @@ private struct MileageRatesEditor: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    var all: [Int: Double] = [:]
-                    for r in rates { if let v = Double(r.cents) { all[r.year] = v } }
-                    AppSettings.current(in: context).mileageRates = all
+                    // Only what differs from the IRS figures is kept.
+                    var all: [Int: Double] = [:], late: [Int: Double] = [:]
+                    for r in rates {
+                        guard let v = Double(r.cents) else { continue }
+                        if v != MileageRates.builtIn[r.year] { all[r.year] = v }
+                        let l = Double(r.late) ?? v
+                        if l != (all[r.year] == nil ? MileageRates.builtInLate[r.year] : nil) ?? v { late[r.year] = l }
+                    }
+                    let settings = AppSettings.current(in: context)
+                    settings.mileageRates = all
+                    settings.lateMileageRates = late
                     try? context.save()
                     dismiss()
                 }
@@ -381,9 +446,9 @@ private struct MileageRatesEditor: View {
         .padding(24)
         .frame(width: 460)
         .onAppear {
-            let current = MileageRates.all(AppSettings.current(in: context))
+            let current = MileageRates(AppSettings.current(in: context))
             let now = Day.year(of: Day.today)
-            rates = (2015...(now + 1)).reversed().map { y in (y, current[y].map { String($0) } ?? "") }
+            rates = (2015...(now + 1)).reversed().map { y in (y, current.rates[y].map { String($0) } ?? "", current.late[y].map { String($0) } ?? "") }
         }
     }
 }

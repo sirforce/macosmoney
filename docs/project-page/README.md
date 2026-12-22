@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.14.3 |
+| **Status** | Pre-release, version 0.15.0 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -31,8 +31,8 @@ Everything stays on the Mac. Financial data never leaves your computer (the only
 
 | | |
 |---|---|
-| Swift in the app | about 20,400 lines |
-| Unit tests | 105 |
+| Swift in the app | about 20,900 lines |
+| Unit tests | 111 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
@@ -130,6 +130,7 @@ Bookkeeping and accountant handoff for one or more sole-proprietor businesses.
 - Map categories to Schedule C lines once; track business-use percentages, 50% meals, vehicles & mileage, and depreciable assets (line 13)
 - **Tax Prep** hub: per-account review progress bars with one-click jump to unreviewed register rows, a **Schedule C Pre-Flight Audit** (missing lines, unreviewed items, $2,500+ capitalization check, meals/travel purpose reminders, duplicates, unlinked purchases), a **Category & Line Matrix**, and a **Payee Rules** manager
 - **Accountant Export Package**: multi-CSV folder (Schedule C, Profit & Loss, unified transaction & purchase detail with tags and receipt filenames, vehicles, assets, plus optional separate NY / State tax-tagged items) and a printable US-Letter PDF summary
+- Import drives from MileIQ, with a preview, updates instead of duplicates on re-import, and the IRS rate for each date
 - Import an existing depreciation schedule from CSV, with a preview, a line 13 check, and estimates marked until filed
 
 ### Backup, restore and data checks

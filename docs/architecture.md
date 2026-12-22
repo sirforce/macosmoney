@@ -28,6 +28,7 @@ MacMoney is a SwiftUI + SwiftData app for macOS 26, plus a small Java command-li
 | `Models/ScenarioModels.swift` | `Scenario`, `ScenarioItem` (what-if changes) and the plain `ScenarioAdjustment` the forecast uses |
 | `Models/AppSettings.swift` | The one settings record kept in the data file (mileage rates, Purchases choices) |
 | `Models/AssetModels.swift` | `Asset`: a depreciable asset with each tax year's depreciation, as entered from the accountant's schedule (Schedule C line 13) |
+| `Support/MileageImport.swift` | MileIQ CSV reader (matched by drive start and end time); `Views/Business/MileageImportSheet.swift` is its preview. See [Importing Mileage](importing-mileage.md) |
 | `Support/AssetImport.swift` | Asset list CSV reader (all-or-nothing, matched by name + date + cost); `Views/Business/AssetImportSheet.swift` is its preview. See [Importing Assets](importing-assets.md) |
 | `Models/BusinessModels.swift` | `Business`, `Vehicle`, `MileageEntry`, `TaxLine`, `VehicleExpense`, mileage rates |
 | `BankImport/` | Bank downloads: `BankFormats` (CSV, XLSX, OFX, Discover HTML readers), `BankImporter` (fingerprints, matching, undo), `PayeeCleaner`, `BankRecord`/`BankImportBatch` models |

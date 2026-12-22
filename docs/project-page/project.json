@@ -10,7 +10,7 @@
     "Everything stays on the Mac. Financial data never leaves your computer (the only optional network check is Sparkle checking GitHub for updates), the data is a standard SQLite file, and backups are verified, labeled per Mac, and can be encrypted."
   ],
   "status": "Pre-release",
-  "version": "0.14.3",
+  "version": "0.15.0",
   "updated": "2026-12-22",
   "started": "2026-10",
   "platform": "macOS 26 (Tahoe) or later",
@@ -39,11 +39,11 @@
   "stats": [
     {
       "label": "Swift in the app",
-      "value": "about 20,400 lines"
+      "value": "about 20,900 lines"
     },
     {
       "label": "Unit tests",
-      "value": "105"
+      "value": "111"
     },
     {
       "label": "Data models",
@@ -157,6 +157,7 @@
         "Link accounts, tag mixed-account transactions, or assign itemized purchase items per business",
         "Tax Prep hub with per-account review progress, Schedule C Pre-Flight Audit, Category & Line Matrix, and Payee Rules",
         "Vehicles & mileage, depreciable assets (line 13), business-use percentages, and 50% meals",
+        "Import drives from MileIQ, with a preview, updates instead of duplicates on re-import, and the IRS rate for each date",
         "Import an existing depreciation schedule from CSV, with a preview, a line 13 check, and estimates marked until filed",
         "Accountant Export Package: multi-CSV folder (Schedule C, P&L, detail with tags & receipt names, vehicles, assets, optional NY/State tax items) plus printable PDF summary"
       ]

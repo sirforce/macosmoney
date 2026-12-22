@@ -61,19 +61,22 @@ You can also tag one transaction at a time: right-click it in a register ▸ **B
 2. Choose a method:
    - **Standard mileage rate:** business miles × the IRS rate for the year, plus business parking and tolls.
    - **Actual expenses:** the vehicle's fuel, repairs, tires, insurance, registration, interest and so on, multiplied by the **business-use %** (business miles ÷ total miles). Lease payments go to line 20a.
-3. **Log trips** (date, miles, business / commuting / personal, purpose), or enter yearly odometer totals.
+3. **Log trips** (date, miles, business / commuting / personal, purpose), or enter yearly odometer totals. Already use MileIQ? **Import from MileIQ…** brings in the drives; see [Importing Mileage from MileIQ](importing-mileage.md).
 4. Tag vehicle expenses: Tag Transactions ▸ **Vehicle**, or the transaction form's vehicle and expense type.
 
-**IRS standard mileage rates** are editable in the mileage rates editor. Built-in values (cents per mile):
+**IRS standard mileage rates** are editable under **IRS Rates…**. Each trip uses the rate for its date. Built-in values (cents per mile, from [irs.gov](https://www.irs.gov/tax-professionals/standard-mileage-rates); 2015–2020 are included too):
 
-| Year | Rate |
-|---|---|
-| 2021 | 56 |
-| 2022 | *enter yourself: the IRS used two rates that year (58.5¢ Jan–Jun, 62.5¢ Jul–Dec)* |
-| 2023 | 65.5 |
-| 2024 | 67 |
-| 2025 | 70 |
-| 2026 and later | *enter when the IRS publishes them* |
+| Year | Rate | From July 1 |
+|---|---|---|
+| 2021 | 56 | |
+| 2022 | 58.5 | 62.5 |
+| 2023 | 65.5 | |
+| 2024 | 67 | |
+| 2025 | 70 | |
+| 2026 | 72.5 | 76 |
+| 2027 and later | *enter when the IRS publishes them* | |
+
+If you enter a different rate for 2022 or 2026, such as a blended one, it covers the whole year unless you also fill in **From July 1**.
 
 ## Assets and depreciation
 

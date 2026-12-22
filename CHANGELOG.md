@@ -2,6 +2,20 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.15.0] - 2026-12-22
+
+### Added
+- **MileIQ import (`MileageImport.swift`, `MileageImportSheet.swift`):** bring drives into **Vehicles & Mileage** from a MileIQ CSV report, with a vehicle for each name, a preview and a backup first. Drives are matched by start and end time, so importing a corrected report updates them; drives no longer in the report can be removed.
+- Trips keep where they began and ended (`startPlace`, `endPlace`), shown as **From** and **To**.
+- **Mid-year mileage rates (`MileageRates`):** a year can have a second rate from July 1. Built-in rates now cover 2015 through 2026, including both rates for 2022 and 2026.
+- New guide, [Importing Mileage from MileIQ](docs/importing-mileage.md).
+
+### Changed
+- The trip list sorts by any column, and several trips can be deleted at once, after confirming.
+
+### Fixed
+- Business miles from July 2026 on use the IRS rate of 76¢ instead of the January rate.
+
 ## [0.14.3] - 2026-12-22
 
 ### Changed
