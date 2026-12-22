@@ -67,6 +67,8 @@ struct ScheduleCReport {
         var businessPercent: Double { totalTenths > 0 ? Double(businessTenths) / Double(totalTenths) : 0 }
         var totalExpenseCents: Int { expenses.values.reduce(0, +) }
 
+        var reminder: String? { Vehicle.reminder(usesStandardRate: usesStandardRate, businessTenths: businessTenths, costs: expenses) }
+
         /// The amount that goes on line 9 (car and truck expenses).
         var line9Cents: Int {
             let parking = expenses[.parkingTolls] ?? 0

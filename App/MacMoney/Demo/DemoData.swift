@@ -1210,6 +1210,12 @@ final class DemoBuilder {
                 line: .utilities, percent: 50, tags: [homeStudio], notes: "50% business share of mobile phone")
         addRule("Inkwell Print Lab", exact: false, assignment: .business(prints.uuid),
                 line: .cogsMaterials, tags: [printCogs, stateTax], notes: "Tidepool Prints archival print runs")
+        let parking = PayeeRule(payeePattern: "CityPark Garage")
+        parking.assignment = .business(studio.uuid)
+        parking.vehicleUUID = car.uuid
+        parking.vehicleExpense = .parkingTolls
+        parking.notes = "Parking for client visits"
+        ctx.insert(parking)
         addRule("Greenfield Market", exact: false, assignment: .personal,
                 notes: "Household groceries")
     }

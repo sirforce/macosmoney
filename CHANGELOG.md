@@ -2,6 +2,14 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.16.0] - 2026-12-22
+
+### Added
+- **Payee rules can assign a vehicle and type of cost (`PayeeRule.vehicleUUID`, `vehicleExpenseRaw`).** They fill in unreviewed transactions, and those already in the vehicle's business with no vehicle or tax line. They skip costs from before the vehicle was placed in service, pause while it's inactive, and turn off if it's deleted. Saving a rule from a transaction, and applying one to the same payee, now carry its vehicle too.
+- **Vehicle reminders:** the year's assigned costs in **Vehicles & Mileage**, and a warning there, on **Schedule C** and in the **Pre-Flight Audit** when a vehicle's miles and costs don't add up to a deduction.
+- **In-app help:** a vehicle guide (`VehicleGuide.swift`), tips on the vehicle, mileage, payee rule and asset fields, and a **Help** menu that opens the guides.
+- New guide, [Vehicle Costs and Mileage](docs/vehicle-costs.md).
+
 ## [0.15.1] - 2026-12-22
 
 ### Added

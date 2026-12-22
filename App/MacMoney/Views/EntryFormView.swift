@@ -241,6 +241,9 @@ struct EntryFormView: View {
                 .frame(width: 280)
                 Stepper("\(draft.businessPercent)% business", value: $draft.businessPercent, in: 1...100, step: 5)
                     .frame(width: 150)
+                    .disabled(draft.vehicleID != nil)
+                    .help(draft.vehicleID == nil ? "The part of this cost that's for the business"
+                                                 : "Not used for vehicle costs. The business share comes from the vehicle's miles.")
                 let mine = vehicles.filter { $0.business == effective }
                 if !mine.isEmpty {
                     Picker("Vehicle", selection: $draft.vehicleID) {
@@ -248,12 +251,14 @@ struct EntryFormView: View {
                         ForEach(mine) { Text($0.name).tag(Optional($0.persistentModelID)) }
                     }
                     .frame(width: 180)
+                    .help("For costs of one vehicle. Don't use it for the vehicle's price or loan principal. If a bill covers several vehicles, split it first.")
                     if draft.vehicleID != nil {
                         Picker("", selection: $draft.vehicleExpense) {
                             ForEach(VehicleExpense.allCases) { Text($0.title).tag(Optional($0)) }
                         }
                         .labelsHidden()
                         .frame(width: 170)
+                        .help((draft.vehicleExpense ?? .other).hint)
                     }
                 }
             }

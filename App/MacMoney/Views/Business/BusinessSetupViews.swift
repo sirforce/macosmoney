@@ -306,7 +306,7 @@ struct VehiclesView: View {
         if trips == 0 && costs == 0 { return "It has no trips or transactions." }
         var parts: [String] = []
         if trips > 0 { parts.append("Its \(trips) trip\(trips == 1 ? "" : "s") will be deleted, and their miles come off Schedule C for every year.") }
-        if costs > 0 { parts.append("\(costs) transaction\(costs == 1 ? "" : "s") assigned to it will stay in \(business.name), but need a Schedule C line.") }
+        if costs > 0 { parts.append("\(costs) transaction\(costs == 1 ? "" : "s") assigned to it will stay in \(business.name), but need a Schedule C line. Payee rules for it are turned off.") }
         parts.append("MacMoney makes a backup first. To keep the history, mark it inactive instead.")
         return parts.joined(separator: " ")
     }
@@ -340,6 +340,7 @@ private struct VehicleDetail: View {
     @State private var newKind: MileageKind = .business
     @State private var newPurpose = ""
     @State private var odometer = ""
+    @State private var showGuide = DemoTour.preset("vehicles.guide") != nil
     @State private var selected: Set<PersistentIdentifier> = []
     @State private var deleting: Set<PersistentIdentifier> = []
 
@@ -358,9 +359,16 @@ private struct VehicleDetail: View {
                     Text("Standard mileage rate").tag("standard")
                     Text("Actual expenses × business-use %").tag("actual")
                 }
+                .help("""
+                    Standard mileage rate: business miles × the IRS rate, plus parking and tolls. It generally can't be used for a vehicle that has had Section 179, bonus or MACRS depreciation.
+                    Actual expenses: fuel, insurance, repairs and so on × the business share of its miles. Depreciation goes in Assets.
+                    Ask your accountant before changing it.
+                    """)
                 DatePicker("Placed in service", selection: Binding(get: { Day.toLocal(vehicle.placedInService ?? Day.today) },
                                                                   set: { vehicle.placedInService = Day.normalize($0) }), displayedComponents: .date)
+                    .help("The day it was ready for business use, as on your return. Payee rules don't assign it anything earlier.")
                 Toggle("Active", isOn: $vehicle.isActive)
+                    .help("Turn off when you stop using it for the business. Its history stays, and payee rules for it pause.")
             }
             .formStyle(.grouped)
             .frame(height: 200)
@@ -385,12 +393,16 @@ private struct VehicleDetail: View {
             }
             .padding(.horizontal, 12)
 
+            costSummary
+
             HStack {
                 DatePicker("", selection: Binding(get: { Day.toLocal(newDate) }, set: { newDate = Day.normalize($0) }), displayedComponents: .date)
                     .labelsHidden()
                 TextField("Miles", text: $newMiles).frame(width: 80)
                 Picker("", selection: $newKind) { ForEach(MileageKind.allCases) { Text($0.title).tag($0) } }.labelsHidden().frame(width: 120)
+                    .help(MileageKind.hint)
                 TextField("Purpose / destination", text: $newPurpose)
+                    .help("Why you drove and where to, such as “Client meeting, Main Street”. The IRS expects this for each business drive.")
                 Button("Add Trip") { addTrip() }.disabled(Cents.parse(newMiles) == nil)
             }
             .padding(12)
@@ -423,6 +435,29 @@ private struct VehicleDetail: View {
         } message: { Text("Their miles come off this vehicle's totals and Schedule C.") }
         .onAppear { odometer = vehicle.yearTotals[String(year)].map(String.init) ?? "" }
         .onChange(of: year) { odometer = vehicle.yearTotals[String(year)].map(String.init) ?? "" }
+    }
+
+    /// The year's assigned costs, and what to do if they and the miles don't add up to a deduction.
+    private var costSummary: some View {
+        let range = Day.date(year: year, month: 1, day: 1)...Day.date(year: year, month: 12, day: 31)
+        let costs = vehicle.costs(in: range)
+        let business = trips.filter { $0.kind == .business }.reduce(0) { $0 + $1.tenthMiles }
+        let reminder = Vehicle.reminder(usesStandardRate: vehicle.usesStandardRate, businessTenths: business, costs: costs)
+        return HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Costs assigned in \(String(year)): \(Cents.string(costs.values.reduce(0, +)))").monospacedDigit()
+                    .help(costs.isEmpty ? "Assign them in Tag Transactions ▸ Vehicle, in a transaction's form, or with a payee rule."
+                          : costs.sorted { $0.key.title < $1.key.title }.map { "\($0.key.title): \(Cents.string($0.value))" }.joined(separator: "\n"))
+                if let reminder {
+                    Label(reminder, systemImage: "exclamationmark.triangle").foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .font(.callout)
+            Spacer()
+            HelpLink { showGuide = true }.help("How vehicle costs and miles work")
+        }
+        .padding(.horizontal, 12).padding(.top, 10)
+        .sheet(isPresented: $showGuide) { VehicleGuide() }
     }
 
     private func addTrip() {

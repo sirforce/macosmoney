@@ -125,12 +125,35 @@ enum VehicleExpense: String, CaseIterable, Codable, Identifiable {
         case .other: "Other"
         }
     }
+
+    /// What belongs in this type, shown where it's chosen.
+    var hint: String {
+        switch self {
+        case .fuel: "Gas, diesel or charging for this vehicle only. If a receipt includes snacks or another vehicle, split it first."
+        case .repairs: "Oil changes, repairs, parts and maintenance. Keep the receipts."
+        case .tires: "Tires, mounting and balancing. Keep the receipts."
+        case .insurance: "This vehicle's share of the premium. If the bill covers several vehicles, split it first."
+        case .registration: "Registration, tags, title and inspection fees."
+        case .parkingTolls: "Parking and tolls on business trips. Counted in full with either deduction method. Parking at your regular workplace is commuting."
+        case .loanInterest: "Only the interest part of a loan payment, so split it from the principal. Your accountant may put it on another line."
+        case .lease: "Lease payments. They go on line 20a, not line 9. Not for loan payments."
+        case .washing: "Car washes and detailing."
+        case .other: "Other running costs, such as roadside assistance. Not the vehicle's price or loan principal: depreciation covers those."
+        }
+    }
 }
 
 enum MileageKind: String, CaseIterable, Codable, Identifiable {
     case business, commuting, personal
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
+
+    static let hint = """
+        Business: between work locations, or to clients, suppliers and events.
+        Commuting: between home and your regular workplace. Never deductible.
+        Personal: everything else.
+        Whether drives from home are business can depend on your home office. Ask your accountant.
+        """
 }
 
 @Model
@@ -203,6 +226,30 @@ final class Vehicle {
         set { methodRaw = newValue ? "standard" : "actual" }
     }
 
+    /// Whether it was in service on `date`, so a cost then can be its own.
+    func wasInService(on date: Date) -> Bool { placedInService.map { date >= $0 } ?? true }
+
+    /// Costs assigned to it in `range`, by type. Split transactions count by their lines.
+    func costs(in range: ClosedRange<Date>) -> [VehicleExpense: Int] {
+        (entries ?? []).filter { !$0.isVoid && !$0.isSplit && range.contains($0.date) }
+            .reduce(into: [:]) { $0[$1.vehicleExpense ?? .other, default: 0] -= $1.amountCents }
+    }
+
+    /// Something about the year's miles and costs that would leave the deduction wrong, if anything.
+    static func reminder(usesStandardRate: Bool, businessTenths: Int, costs: [VehicleExpense: Int]) -> String? {
+        let running = costs.filter { $0.key != .parkingTolls }.values.reduce(0, +)
+        if usesStandardRate {
+            return running == 0 ? nil : "With the standard mileage rate, only parking and tolls are added. The other costs assigned here aren't deducted."
+        }
+        if businessTenths > 0 && running == 0 {
+            return "No running costs are assigned yet. With actual expenses, miles only set the business-use share, so assign the fuel, insurance and repairs too."
+        }
+        if businessTenths == 0 && running > 0 {
+            return "No business miles are logged, so none of these costs are deducted. Log or import the miles."
+        }
+        return nil
+    }
+
     /// Deletes the vehicle and its trips. Transactions assigned to it stay with its business, which
     /// they may have had only through the vehicle, and need a Schedule C line of their own.
     @MainActor
@@ -211,6 +258,12 @@ final class Vehicle {
             if e.business == nil && !e.isPersonal { e.business = business }
             e.vehicle = nil
             e.vehicleExpense = nil
+        }
+        // Rules for it stop, rather than send new costs to the business with nowhere to go.
+        for rule in (try? context.fetch(FetchDescriptor<PayeeRule>())) ?? [] where rule.vehicleUUID == uuid {
+            rule.vehicleUUID = nil
+            rule.vehicleExpense = nil
+            rule.isEnabled = false
         }
         context.delete(self)
         try context.save()

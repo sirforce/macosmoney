@@ -268,6 +268,7 @@ private struct AssetDetail: View {
                 DatePicker("Placed in service", selection: Binding(get: { Day.toLocal(asset.placedInService ?? Day.today) },
                                                                   set: { asset.placedInService = Day.normalize($0) }), displayedComponents: .date)
                 TextField("Cost or basis", text: $cost, prompt: Text("0.00"))
+                    .help("The full cost on the depreciation schedule, before any Section 179 or bonus.")
                     .onChange(of: cost) { asset.costCents = Cents.parse(cost) ?? 0 }
                 TextField("Method", text: $asset.method, prompt: Text("As on the schedule, e.g. 5-yr MACRS, Section 179"))
             }
@@ -306,6 +307,7 @@ private struct AssetDetail: View {
             Section("Disposal and notes") {
                 Toggle("Sold, scrapped or no longer used", isOn: Binding(get: { asset.disposedDate != nil },
                                                                         set: { asset.disposedDate = $0 ? Day.today : nil }))
+                    .help("For gear that's gone or given up for good. Leave it off for gear that's only idle: it usually keeps depreciating. Past depreciation stays as it was filed.")
                 if asset.disposedDate != nil {
                     DatePicker("Date", selection: Binding(get: { Day.toLocal(asset.disposedDate ?? Day.today) },
                                                           set: { asset.disposedDate = Day.normalize($0) }), displayedComponents: .date)

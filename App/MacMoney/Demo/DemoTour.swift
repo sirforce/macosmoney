@@ -72,6 +72,7 @@ enum DemoTour {
         DemoScene(name: "business-purchases", business: "Juniper Lane Studio", presets: ["business.tab": "Purchases"]),
         DemoScene(name: "tag-transactions", business: "Tidepool Prints", presets: ["business.tab": "Tag Transactions"]),
         DemoScene(name: "vehicles-and-mileage", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage"]),
+        DemoScene(name: "vehicle-guide", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage", "vehicles.guide": "1"]),
         DemoScene(name: "mileage-import", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage", "vehicles.import": "1"]),
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
         DemoScene(name: "assets-filtered", business: "Juniper Lane Studio",
@@ -82,6 +83,7 @@ enum DemoTour {
         DemoScene(name: "tax-prep-progress", page: "taxPrep", presets: ["taxPrep.tab": "Review Progress", "business.lastYear": "1"]),
         DemoScene(name: "tax-prep-audit", page: "taxPrep", presets: ["taxPrep.tab": "Pre-Flight Audit", "business.lastYear": "1"]),
         DemoScene(name: "tax-prep-rules", page: "taxPrep", presets: ["taxPrep.tab": "Payee Rules"]),
+        DemoScene(name: "payee-rule-vehicle", page: "taxPrep", presets: ["taxPrep.tab": "Payee Rules", "taxPrep.editRule": "CityPark Garage"]),
         DemoScene(name: "backups", account: "Joint Checking", sheet: "backups"),
         DemoScene(name: "check-data-file", account: "Joint Checking", sheet: "dataCheck"),
     ]

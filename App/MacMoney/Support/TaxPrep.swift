@@ -70,6 +70,22 @@ struct TaxPrepAudit {
     var totalUnreviewed: Int { accounts.reduce(0) { $0 + $1.unreviewed } }
     var isClean: Bool { problemCount == 0 && warningCount == 0 }
 
+    /// Vehicles whose miles and costs don't add up to the deduction they look like.
+    @MainActor
+    private static func vehicleFindings(range: ClosedRange<Date>, businesses: [Business]) -> [AuditFinding] {
+        businesses.flatMap { biz in
+            (biz.vehicles ?? []).compactMap { v -> AuditFinding? in
+                let miles = (v.trips ?? []).filter { $0.kind == .business && range.contains($0.date) }.reduce(0) { $0 + $1.tenthMiles }
+                let costs = v.costs(in: range), total = costs.values.reduce(0, +)
+                guard let reminder = Vehicle.reminder(usesStandardRate: v.usesStandardRate, businessTenths: miles, costs: costs) else { return nil }
+                return AuditFinding(
+                    severity: .warning, title: "\(v.name): check its miles and costs", detail: reminder, count: 1, totalCents: total,
+                    examples: [.init(date: range.upperBound, title: v.name, detail: "\(biz.name) · \(MileageImport.miles(miles)) business miles",
+                                     cents: total, entryID: nil, accountID: nil, purchaseUUID: nil)])
+            }
+        }
+    }
+
     /// Depreciation still entered as an estimate, and assets written off by more than they cost.
     @MainActor
     private static func assetFindings(range: ClosedRange<Date>, businesses: [Business], context: ModelContext) -> [AuditFinding] {
@@ -444,6 +460,7 @@ struct TaxPrepAudit {
 
         let assetBusinesses = business.map { [$0] } ?? ((try? context.fetch(FetchDescriptor<Business>())) ?? [])
         audit.findings += assetFindings(range: range, businesses: assetBusinesses, context: context)
+        audit.findings += vehicleFindings(range: range, businesses: assetBusinesses)
 
         audit.findings.sort { $0.severity > $1.severity }
         audit.matrix = matrixAccum.map { k, v in

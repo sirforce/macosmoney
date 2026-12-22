@@ -106,6 +106,7 @@ struct TaxPrepView: View {
         }
         .onAppear {
             if let initID = initialBusinessUUID { selectedBusinessUUID = initID }
+            if let p = DemoTour.preset("taxPrep.editRule") { editingRule = rules.first { $0.payeePattern == p } }
         }
         .task(id: "\(index.version)|\(year)|\(custom)|\(from)|\(to)|\(selectedBusinessUUID?.uuidString ?? "all")") {
             audit = TaxPrepAudit.run(range: activeRange, business: selectedBusiness, context: context)
@@ -346,13 +347,14 @@ struct TaxPrepView: View {
                 Button {
                     let updated = PayeeRuleEngine.runAllRules(in: context, range: activeRange, undoManager: undoManager)
                     statusBanner = updated == 0
-                        ? "No unreviewed transactions matched your enabled rules in this period."
-                        : "Applied rules to \(updated) unreviewed transaction(s) (⌘Z to undo)."
+                        ? "No transactions in this period needed your enabled rules."
+                        : "Applied rules to \(updated) transaction(s) (⌘Z to undo)."
                 } label: {
                     Label("Run Rules on Unreviewed (\(custom ? "Range" : String(year)))", systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(rules.filter(\.isEnabled).isEmpty)
+                .help("Applies your rules to transactions you haven't reviewed. Rules with a vehicle also fill it in on transactions already in that business that have no vehicle or tax line set.")
                 Spacer()
                 Text("Rules auto-apply on bank import and never overwrite already-reviewed items.")
                     .font(.caption)
@@ -390,10 +392,12 @@ struct TaxPrepView: View {
                                     if let bid = rule.businessUUID { return (bizNames[bid] ?? "Business") + (rule.businessPercent == 100 ? "" : " \(rule.businessPercent)%") }
                                     return rule.isPersonal ? "Personal" : "Tags only"
                                 }()
-                                let lineText = rule.taxLine.map { " · \($0.label)" } ?? ""
+                                let car = businesses.first { $0.uuid == rule.businessUUID }?.vehicles?.first { $0.uuid == rule.vehicleUUID }
+                                let carText = car.map { " · \($0.name): \((rule.vehicleExpense ?? .other).title)" + ($0.isActive ? "" : " (vehicle inactive, rule paused)") } ?? ""
+                                let lineText = car != nil ? "" : rule.taxLine.map { " · \($0.label)" } ?? ""
                                 let tagNames = TagCodec.sortedNames(for: rule.tags, lookup: tagLookup)
                                 let tagText = tagNames.isEmpty ? "" : " · Tags: \(tagNames.joined(separator: ", "))"
-                                Text("\(target)\(lineText)\(tagText)")
+                                Text("\(target)\(carText)\(lineText)\(tagText)")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -444,9 +448,21 @@ struct PayeeRuleEditor: View {
     @State private var assignment: PurchaseItem.Assignment = .untagged
     @State private var taxLine: TaxLine?
     @State private var businessPercent = 100
+    @State private var vehicleUUID: UUID?
+    @State private var vehicleExpense: VehicleExpense = .fuel
+    @State private var showGuide = false
     @State private var tags: Set<UUID> = []
     @State private var isEnabled = true
     @State private var notes = ""
+
+    /// The chosen business's vehicles in use, plus the one the rule already has.
+    private var vehicles: [Vehicle] {
+        guard case .business(let id) = assignment else { return [] }
+        return (businesses.first { $0.uuid == id }?.vehicles ?? [])
+            .filter { $0.isActive || $0.uuid == vehicleUUID }.sorted { $0.name < $1.name }
+    }
+
+    private var vehicle: Vehicle? { vehicles.first { $0.uuid == vehicleUUID } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -467,7 +483,24 @@ struct PayeeRuleEditor: View {
                         }
                     }
                 }
-                if case .business = assignment {
+                if !vehicles.isEmpty {
+                    Picker("Vehicle", selection: $vehicleUUID) {
+                        Text("None").tag(UUID?.none)
+                        ForEach(vehicles) { Text($0.isActive ? $0.name : "\($0.name) (inactive)").tag(Optional($0.uuid)) }
+                    }
+                    .help("For a payee whose charges are always for one vehicle, such as its insurance company.")
+                }
+                if let vehicle {
+                    Picker("Type of cost", selection: $vehicleExpense) {
+                        ForEach(VehicleExpense.allCases) { Text($0.title).tag($0) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(vehicleExpense.hint)
+                        if let d = vehicle.placedInService { Text("Applies to charges from \(Day.string(d)), when \(vehicle.name) was placed in service.") }
+                        Text("Use this only if every charge from the payee is for this vehicle. The tax line and business share come from the vehicle.")
+                    }
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                } else if case .business = assignment {
                     Picker("Schedule C Line", selection: $taxLine) {
                         Text("Use category's line").tag(TaxLine?.none)
                         ForEach([TaxLine.Part.income, .expenses, .cogs, .other], id: \.self) { part in
@@ -488,6 +521,7 @@ struct PayeeRuleEditor: View {
             }
             .formStyle(.grouped)
             HStack {
+                if vehicle != nil { HelpLink { showGuide = true }.help("How vehicle costs work") }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(rule == nil ? "Add Rule" : "Save") { save() }
@@ -497,7 +531,8 @@ struct PayeeRuleEditor: View {
             }
         }
         .padding(20)
-        .frame(width: 500, height: 540)
+        .frame(width: 500, height: 600)
+        .sheet(isPresented: $showGuide) { VehicleGuide() }
         .onAppear {
             guard let r = rule else { return }
             pattern = r.payeePattern
@@ -505,6 +540,8 @@ struct PayeeRuleEditor: View {
             assignment = r.assignment
             taxLine = r.taxLine
             businessPercent = r.businessPercent
+            vehicleUUID = r.vehicleUUID
+            vehicleExpense = r.vehicleExpense ?? .fuel
             tags = r.tags
             isEnabled = r.isEnabled
             notes = r.notes
@@ -521,8 +558,11 @@ struct PayeeRuleEditor: View {
         target.payeePattern = trimmed
         target.matchExact = matchExact
         target.assignment = assignment
-        target.taxLine = taxLine
-        target.businessPercent = businessPercent
+        // `vehicle` is nil when the business was changed to one that doesn't own it.
+        target.vehicleUUID = vehicle?.uuid
+        target.vehicleExpense = vehicle == nil ? nil : vehicleExpense
+        target.taxLine = vehicle == nil ? taxLine : nil
+        target.businessPercent = vehicle == nil ? businessPercent : 100
         target.tags = tags
         target.isEnabled = isEnabled
         target.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)

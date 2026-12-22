@@ -11,6 +11,94 @@ final class TaxPrepTests: XCTestCase {
         ctx = ModelContext(container)
     }
 
+    func testPayeeRuleAssignsAVehicleOnlyWhereItBelongs() throws {
+        let biz = Business(name: "Studio"), other = Business(name: "Other")
+        ctx.insert(biz); ctx.insert(other)
+        let van = Vehicle(name: "Van")
+        ctx.insert(van)
+        van.business = biz
+        van.usesStandardRate = false
+        van.placedInService = Day.date(year: 2026, month: 2, day: 1)
+        let card = Account(name: "Card", kind: .creditCard)
+        ctx.insert(card)
+        let insurer = Payee(name: "Acme Insurance")
+        ctx.insert(insurer)
+        func charge(_ month: Int, _ configure: (Entry) -> Void = { _ in }) -> Entry {
+            let e = Entry(account: card, date: Day.date(year: 2026, month: month, day: 1), amountCents: -100_00)
+            ctx.insert(e)
+            e.payee = insurer
+            configure(e)
+            return e
+        }
+        let early = charge(1)                                              // before the van
+        let open = charge(2)
+        let reviewed = charge(3) { $0.business = biz }                      // in the business, no vehicle or line
+        let lined = charge(4) { $0.business = biz; $0.taxLine = .insurance } // someone chose a line
+        let personal = charge(5) { $0.isPersonal = true }
+        let elsewhere = charge(6) { $0.business = other }
+
+        let rule = PayeeRule(payeePattern: "Acme Insurance")
+        rule.assignment = .business(biz.uuid)
+        rule.taxLine = .insurance                                           // ignored: the vehicle decides
+        rule.vehicleUUID = van.uuid
+        rule.vehicleExpense = .insurance
+        ctx.insert(rule)
+        try ctx.save()
+
+        let undo = UndoManager()
+        XCTAssertEqual(PayeeRuleEngine.runAllRules(in: ctx, undoManager: undo), 2)
+        XCTAssertEqual([open, reviewed].map { $0.vehicle?.uuid }, [van.uuid, van.uuid])
+        XCTAssertEqual(open.vehicleExpense, .insurance)
+        XCTAssertEqual(open.business?.uuid, biz.uuid)
+        XCTAssertNil(open.taxLine)
+        XCTAssertNil(early.business, "a cost from before the van was in service isn't the van's")
+        XCTAssertEqual(lined.taxLine, .insurance)
+        for e in [early, lined, personal, elsewhere] { XCTAssertNil(e.vehicle) }
+        XCTAssertEqual(PayeeRuleEngine.runAllRules(in: ctx), 0, "nothing left to do")
+
+        // Costs with no miles: nothing is deducted, and the audit says so.
+        let y2026 = Day.date(year: 2026, month: 1, day: 1)...Day.date(year: 2026, month: 12, day: 31)
+        XCTAssertEqual(van.costs(in: y2026), [.insurance: 200_00])
+        XCTAssertTrue(TaxPrepAudit.run(range: y2026, context: ctx).findings.contains { $0.title.hasPrefix("Van:") })
+        let trip = MileageEntry(date: Day.date(year: 2026, month: 3, day: 1), tenthMiles: 100, kind: .business, purpose: "Client")
+        ctx.insert(trip)
+        trip.vehicle = van
+        XCTAssertFalse(TaxPrepAudit.run(range: y2026, context: ctx).findings.contains { $0.title.hasPrefix("Van:") })
+        XCTAssertEqual(ScheduleCReport(business: biz, range: y2026, context: ctx).vehicles.first?.line9Cents, 200_00)
+
+        undo.undo()
+        XCTAssertNil(open.vehicle)
+        XCTAssertNil(open.business)
+        XCTAssertNil(reviewed.vehicle)
+
+        van.isActive = false
+        XCTAssertEqual(PayeeRuleEngine.runAllRules(in: ctx), 0, "rules pause while the vehicle is inactive")
+        van.isActive = true
+
+        // Made from an example, then the vehicle is deleted.
+        open.business = biz
+        open.vehicle = van
+        open.vehicleExpense = .insurance
+        rule.vehicleUUID = nil
+        XCTAssertEqual(PayeeRuleEngine.saveRule(from: open, in: ctx)?.vehicleUUID, van.uuid)
+        XCTAssertEqual(rule.vehicleExpense, .insurance)
+        try van.delete(from: ctx)
+        XCTAssertNil(rule.vehicleUUID)
+        XCTAssertFalse(rule.isEnabled)
+    }
+
+    func testVehicleReminders() {
+        func says(_ standard: Bool, _ miles: Int, _ costs: [VehicleExpense: Int]) -> Bool {
+            Vehicle.reminder(usesStandardRate: standard, businessTenths: miles, costs: costs) != nil
+        }
+        XCTAssertFalse(says(true, 100, [.parkingTolls: 5_00]))
+        XCTAssertTrue(says(true, 100, [.fuel: 5_00]))
+        XCTAssertTrue(says(false, 100, [.parkingTolls: 5_00]))
+        XCTAssertTrue(says(false, 0, [.fuel: 5_00]))
+        XCTAssertFalse(says(false, 100, [.fuel: 5_00]))
+        XCTAssertFalse(says(false, 0, [:]))
+    }
+
     func testPayeeRulesAutoApplyNeverOverwriteAndUndo() throws {
         let sfe = Business(name: "Sir Force Experience")
         let sax = Business(name: "Sax")

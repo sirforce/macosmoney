@@ -2,6 +2,13 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.16.0
+
+- **Payee Rules for Vehicles:** A payee rule can now assign a vehicle and type of cost, so your van's insurance company, for example, is always filed as the van's insurance. Choose the business in **Tax Prep ▸ Payee Rules**, then **Vehicle** and **Type of cost**. Rules never change choices you've made, and skip costs from before the vehicle was in service.
+- **Vehicle Cost Reminders:** **Vehicles & Mileage** shows the costs assigned each year. MacMoney warns you when a vehicle has miles but no costs, costs but no miles, or costs that don't count with the standard mileage rate.
+- **Help Where You Need It:** Point at vehicle, mileage, payee rule and asset fields for tips, or click **?** for a short guide to vehicle costs. The **Help** menu opens the full guides in your browser.
+- **New Guide:** *Vehicle Costs and Mileage* covers fuel, insurance, repairs, registration and common mistakes.
+
 ## 0.15.1
 
 - **Delete a Vehicle:** In **Vehicles & Mileage**, select a vehicle and click the trash button, or right-click it and choose **Delete Vehicle…**. MacMoney tells you which trips and transactions are attached, and backs up first if there are any. Transactions assigned to the vehicle stay with the business, but need a Schedule C line.

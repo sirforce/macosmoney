@@ -418,6 +418,7 @@ struct ScheduleCView: View {
                 Label("No IRS mileage rate set for \(v.missingRateYears.map(String.init).joined(separator: ", ")) — add it under Vehicles & Mileage.",
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
+            if let r = v.reminder { Label(r, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
             HStack { Text("Line 9 amount").fontWeight(.semibold); Spacer(); Text(Cents.string(v.line9Cents)).monospacedDigit().fontWeight(.semibold) }
         }
     }

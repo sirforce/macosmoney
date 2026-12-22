@@ -29,6 +29,7 @@ struct TagTransactionsView: View {
     @State private var hideTransfers = true
     @State private var selection = Set<PersistentIdentifier>()
     @State private var showQuickTag = false
+    @State private var showGuide = false
     @State private var newTagSelectionIDs: Set<PersistentIdentifier>?
 
     private var sortedTags: [Tag] { TagStore.sorted(allTags) }
@@ -120,12 +121,16 @@ struct TagTransactionsView: View {
                 ForEach(vehicles.filter { $0.business == business }) { v in
                     Menu(v.name) {
                         ForEach(VehicleExpense.allCases) { k in
-                            Button(k.title) { apply { $0.vehicle = v; $0.vehicleExpense = k } }
+                            Button(k.title) { apply { $0.vehicle = v; $0.vehicleExpense = k } }.help(k.hint)
                         }
                     }
                 }
+                Divider()
+                Button("About Vehicle Costs…") { showGuide = true }
             }
             .frame(width: 100)
+            .help("Assign costs to one vehicle, by type. Leave Business % at 100%: the vehicle's share comes from its miles. Split shared bills first.")
+            .sheet(isPresented: $showGuide) { VehicleGuide() }
             Button("Clear Business") { apply { $0.business = nil; $0.isPersonal = false; $0.taxLine = nil; $0.businessPercent = 100; $0.vehicle = nil; $0.vehicleExpense = nil } }
                 .help("Back to the account's default")
         }

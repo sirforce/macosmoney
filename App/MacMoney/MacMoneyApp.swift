@@ -75,6 +75,11 @@ struct MacMoneyApp: App {
             }
             .keyboardShortcut("f", modifiers: [.command, .shift])
         }
+        CommandGroup(replacing: .help) {
+            ForEach(HelpGuide.allCases) { guide in
+                Link(guide.title, destination: guide.url)
+            }
+        }
         CommandMenu("Account") {
             Button("Balance Account…") { NotificationCenter.default.post(name: .balanceAccount, object: nil) }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
