@@ -31,8 +31,8 @@ Everything stays on the Mac. Financial data never leaves your computer (the only
 
 | | |
 |---|---|
-| Swift in the app | about 18,800 lines |
-| Unit tests | 80 |
+| Swift in the app | about 19,700 lines |
+| Unit tests | 98 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
@@ -69,6 +69,7 @@ One register per account, built to feel like Money's—with bulk tax-prep tools.
 - Full multiselect (Shift/⌘-click, ⌘A) with a bulk action bar and keyboard shortcuts (B business, P personal, T tags) to classify and tag dozens of rows at once, with full ⌘Z undo
 - Filters by status (Unreconciled, Flagged, Upcoming), Business/Personal/Unreviewed/Missing Schedule C line, tax year or custom range, and custom tags—plus CSV export of any filtered view
 - Double-click a cell to edit that field; Return saves; undo and redo for register changes
+- Double-click a date to go straight to the day
 - Bank, credit card, loan and investment accounts, with Set Balance and drag-to-order
 
 ### Purchases
@@ -108,6 +109,7 @@ Recurring items that keep their day of the month.
 - Enter, skip, or pre-load everything due into the right registers
 - Transfer bills post to both accounts
 - Optional auto-pay flag on entered items
+- Return enters a bill, Esc cancels, and the next one is selected automatically
 
 ### Forecast and what-if scenarios
 

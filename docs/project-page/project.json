@@ -39,11 +39,11 @@
   "stats": [
     {
       "label": "Swift in the app",
-      "value": "about 18,700 lines"
+      "value": "about 19,700 lines"
     },
     {
       "label": "Unit tests",
-      "value": "80"
+      "value": "98"
     },
     {
       "label": "Data models",
@@ -91,6 +91,7 @@
         "Full multiselect (Shift/⌘-click, ⌘A) with a bulk action bar, keyboard shortcuts (B business, P personal, T tags), and ⌘Z undo",
         "Filters by status, Business/Personal/Unreviewed/Missing Schedule C line, tax year or custom range, and custom tags—plus CSV export",
         "Double-click a cell to edit that field; Return saves; undo and redo for register changes",
+        "Double-click a date to go straight to the day",
         "Bank, credit card, loan and investment accounts, with Set Balance and drag-to-order"
       ]
     },
@@ -133,7 +134,8 @@
         "Weekly, every other week, twice a month, monthly, quarterly, yearly and more",
         "Enter, skip, or pre-load everything due into the right registers",
         "Transfer bills post to both accounts",
-        "Optional auto-pay flag on entered items"
+        "Optional auto-pay flag on entered items",
+        "Return enters a bill, Esc cancels, and the next one is selected automatically"
       ]
     },
     {

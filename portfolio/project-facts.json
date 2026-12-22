@@ -1,0 +1,125 @@
+{
+  "repository": "macosmoney",
+  "branch": "main",
+  "head": "6a3f925",
+  "uncommitted_changes": false,
+  "measured_on": "2026-12-22",
+  "commits": 31,
+  "first_commit": "2026-10-29",
+  "last_commit": "2026-12-22",
+  "active_days": 10,
+  "code": {
+    "Swift": {
+      "files": 81,
+      "lines": 23266,
+      "test_files": 15,
+      "test_lines": 3416
+    },
+    "Java": {
+      "files": 1,
+      "lines": 418,
+      "test_files": 0,
+      "test_lines": 0
+    },
+    "Shell": {
+      "files": 5,
+      "lines": 343,
+      "test_files": 0,
+      "test_lines": 0
+    },
+    "Python": {
+      "files": 1,
+      "lines": 95,
+      "test_files": 0,
+      "test_lines": 0
+    }
+  },
+  "code_total": {
+    "files": 88,
+    "lines": 24122,
+    "of_which_tests": 3416
+  },
+  "tests": {
+    "Swift": {
+      "files": 15,
+      "cases": 98,
+      "ui_files": 0,
+      "ui_cases": 0
+    }
+  },
+  "tests_total": {
+    "unit_cases": 98,
+    "ui_cases": 0
+  },
+  "docs": {
+    "files": 14,
+    "lines": 1924
+  },
+  "changelog": {
+    "file": "CHANGELOG.md",
+    "releases": 10,
+    "latest": {
+      "version": "0.14.0",
+      "date": "2026-12-22"
+    },
+    "first": {
+      "version": "0.10",
+      "date": "2026-10-30"
+    },
+    "recent": [
+      {
+        "version": "0.14.0",
+        "date": "2026-12-22"
+      },
+      {
+        "version": "0.13.3",
+        "date": "2026-12-21"
+      },
+      {
+        "version": "0.13.2",
+        "date": "2026-12-21"
+      },
+      {
+        "version": "0.13.1",
+        "date": "2026-12-09"
+      },
+      {
+        "version": "0.13.0",
+        "date": "2026-12-08"
+      },
+      {
+        "version": "0.12.1",
+        "date": "2026-12-05"
+      },
+      {
+        "version": "0.12",
+        "date": "2026-12-05"
+      },
+      {
+        "version": "0.11.1",
+        "date": "2026-12-05"
+      }
+    ]
+  },
+  "how_counted": "Lines are physical lines (blank lines and comments included) in files git tracks, by file extension; dependency and build folders are left out. Tests are counted by pattern (func test…, @Test, def test_, it(/test(), #[test]), so parameterised cases count once. UI tests are those in a UI-test or e2e folder.",
+  "version": "0.14.0",
+  "test_run": {
+    "date": "2026-12-22",
+    "executed": 98,
+    "passed": 92,
+    "skipped": 6,
+    "failures": 0,
+    "note": "Skipped tests need a real Money or Amazon export."
+  },
+  "platforms": [
+    "macOS 26 (Tahoe) or later"
+  ],
+  "status": "Pre-release, open source (MIT), signed and notarized downloads",
+  "links": {
+    "repository": "https://github.com/sirforce/macosmoney",
+    "downloads": "https://github.com/sirforce/macosmoney/releases/latest",
+    "user_guide": "https://github.com/sirforce/macosmoney/blob/main/docs/user-guide.md"
+  },
+  "app_swift_lines": 19716,
+  "data_models": 21
+}
