@@ -6,6 +6,19 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.18.1</title>
+      <pubDate>Wed, 23 Dec 2026 13:33:24 GMT</pubDate>
+      <sparkle:version>52</sparkle:version>
+      <sparkle:shortVersionString>0.18.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Longer Backup History:</b> MacMoney now also keeps the last automatic backup from each of the 14 most recent days and 12 most recent months. Before, opening and quitting often in one day could push out all the older ones. Manual backups are still never deleted.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.18.1/MacMoney-0.18.1.dmg" length="17940276" type="application/octet-stream" sparkle:edSignature="908NHPqFpxXdMLzCi67NI9ROb4CXHO/mw4nKAHIr4D5qm1O5w0j+IuSnGsO4zlQIHSC0+5U9vT/kJXTJNAH7Ag=="/>
+    </item>
+    <item>
       <title>MacMoney 0.18.0</title>
       <pubDate>Wed, 23 Dec 2026 13:07:49 GMT</pubDate>
       <sparkle:version>50</sparkle:version>
