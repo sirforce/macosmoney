@@ -265,13 +265,24 @@ enum Backup {
 
     /// Prunes old automatic/pre-import/pre-restore backups scoped to `hostName`, so a second Mac
     /// sharing the same iCloud Drive folder never deletes the primary Mac's automatic backups.
+    /// Besides the newest `keep`, the last one of each recent day and month stays, so a day of
+    /// opening and quitting often doesn't push out everything older.
     static func prune(folder: URL, keep: Int, hostName: String? = currentHostName) {
         let targetHost = sanitizeHostName(hostName)
-        let old = list(in: folder)
-            .filter { $0.reason.isPruned && $0.hostName == targetHost }
-            .dropFirst(max(1, keep))
-        for b in old { try? FileManager.default.removeItem(at: b.url) }
+        let mine = list(in: folder).filter { $0.reason.isPruned && $0.hostName == targetHost }   // newest first
+        var kept = Set(mine.prefix(max(1, keep)).map(\.url))
+        for (unit, count) in [(Calendar.Component.day, keptDays), (.month, keptMonths)] {
+            var periods = Set<Date>()
+            for b in mine where periods.count < count {
+                guard let start = Calendar.current.dateInterval(of: unit, for: b.date)?.start else { continue }
+                if periods.insert(start).inserted { kept.insert(b.url) }
+            }
+        }
+        for b in mine where !kept.contains(b.url) { try? FileManager.default.removeItem(at: b.url) }
     }
+
+    /// How many days and months with backups keep their last one.
+    static let keptDays = 14, keptMonths = 12
 
     // MARK: Restoring
 

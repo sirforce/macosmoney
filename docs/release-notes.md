@@ -2,6 +2,10 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.18.1
+
+- **Longer Backup History:** MacMoney now also keeps the last automatic backup from each of the 14 most recent days and 12 most recent months. Before, opening and quitting often in one day could push out all the older ones. Manual backups are still never deleted.
+
 ## 0.18.0
 
 - **Everything for a Vehicle in One List:** **Vehicles & Mileage** now shows a vehicle's transactions and trips together, for one year or all years. Double-click a transaction to open it in its register, or right-click to change its type of cost or remove it from the vehicle. A note explains any cost that isn't counted on Schedule C.

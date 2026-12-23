@@ -2,6 +2,14 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.18.1] - 2026-12-23
+
+### Changed
+- **Longer backup history (`Backup.prune`):** besides the newest automatic backups, the last one of each of the 14 most recent days and 12 most recent months is kept. Before, quitting often in one day pushed out everything older.
+
+### Tests
+- Every kind of record is compared row by row after an encrypted backup and restore. A new kind of record fails the test until it's covered.
+
 ## [0.18.0] - 2026-12-23
 
 ### Added

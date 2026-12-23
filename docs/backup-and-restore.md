@@ -24,7 +24,7 @@ Everything that makes up your records:
 
 What's **not** in it:
 
-- **Receipt files.** MacMoney remembers where each one is, not what's in it. On a new Mac, put the files back in the same place, or use **Locate…** on each one.
+- **Receipt files.** MacMoney remembers where each one is, not what's in it, so include their folder in your Mac's own backup (Time Machine or similar). On a new Mac, put the files back in the same place, or use **Locate…** on each one.
 - **This Mac's backup settings** and the backup password, which is kept in the keychain.
 - **Window and column layout**, sorting and filters.
 
@@ -61,7 +61,7 @@ How it works:
 |---|---|---|
 | Back up automatically when MacMoney quits | On | |
 | How often | Every time MacMoney quits | Or daily, weekly or monthly. The backup still happens at quit, but only once that much time has passed since the last automatic one. |
-| Keep the *N* most recent | 10 | Applies per Mac to automatic, before-import and before-restore backups together, so a second Mac sharing iCloud Drive never prunes your primary Mac's backups. **Manual backups are never deleted automatically.** |
+| Keep the *N* most recent | 10 | Applies per Mac to automatic, before-import and before-restore backups together, so a second Mac sharing iCloud Drive never prunes your primary Mac's backups. The last backup of each of the 14 most recent days and 12 most recent months with backups is kept too, so a day of quitting often doesn't push out the older ones. **Manual backups are never deleted automatically.** |
 | Location | `~/Library/Application Support/MacMoney/Backups` | **Choose…** any folder, **Use iCloud Drive** (`iCloud Drive/MacMoney Backups`) for an off-Mac copy, or **Use Default**. |
 
 A backup is also taken automatically:

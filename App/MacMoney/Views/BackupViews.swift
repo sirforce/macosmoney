@@ -356,6 +356,7 @@ struct BackupSettingsView: View {
                 }
                 .disabled(!auto)
                 Stepper("Keep the \(keep) most recent automatic backups", value: $keep, in: 1...100)
+                    .help("The last backup of each of the \(Backup.keptDays) most recent days and \(Backup.keptMonths) most recent months is kept too. Manual backups are never deleted.")
                 Text("Backups taken before imports and restores count toward this limit. Manual backups are never deleted automatically.")
                     .font(.caption).foregroundStyle(.secondary)
             }

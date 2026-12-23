@@ -148,6 +148,112 @@ final class BackupTests: XCTestCase {
         XCTAssertEqual(list.first?.date, base.addingTimeInterval(6 * 3600), "newest first")
     }
 
+    /// A busy day of quitting doesn't push out every older day.
+    func testPruneKeepsOneBackupForEachRecentDayAndMonth() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let folder = dir.appendingPathComponent("Backups")
+        try withStore(store) { $0.insert(Account(name: "A")) }
+        func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int) -> Date { Calendar.current.date(from: DateComponents(year: y, month: m, day: d, hour: h))! }
+        let older = [at(2026, 5, 3, 9), at(2026, 5, 20, 9), at(2026, 12, 1, 9), at(2026, 12, 1, 17), at(2026, 12, 2, 9)]
+        let busy = (8...13).map { at(2026, 12, 22, $0) }
+        for d in older + busy { try Backup.make(.automatic, store: store, folder: folder, keep: 3, now: d, encryption: .none) }
+        // Every day's last one is within the most recent days here, plus the newest three.
+        XCTAssertEqual(Backup.list(in: folder).map(\.date).sorted(),
+                       [at(2026, 5, 3, 9), at(2026, 5, 20, 9), at(2026, 12, 1, 17), at(2026, 12, 2, 9)] + busy.suffix(3))
+        // Past the kept days, only each month's last one stays.
+        for d in 3...(2 + Backup.keptDays) { try Backup.make(.automatic, store: store, folder: folder, keep: 1, now: at(2027, 1, d, 9), encryption: .none) }
+        let dates = Backup.list(in: folder).map(\.date).sorted()
+        XCTAssertEqual(dates.prefix(3), [at(2026, 5, 20, 9), at(2026, 12, 22, 13), at(2027, 1, 3, 9)])
+        XCTAssertEqual(dates.count, 2 + Backup.keptDays)
+    }
+
+    // MARK: Everything comes back
+
+    /// Every row of every table that holds records, as text.
+    private func contents(_ url: URL) throws -> [String: [String]] {
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        XCTAssertEqual(sqlite3_open_v2(url.path, &db, SQLITE_OPEN_READONLY, nil), SQLITE_OK)
+        func rows(_ sql: String) -> [String] {
+            var stmt: OpaquePointer?, out: [String] = []
+            defer { sqlite3_finalize(stmt) }
+            XCTAssertEqual(sqlite3_prepare_v2(db, sql, -1, &stmt, nil), SQLITE_OK, sql)
+            while sqlite3_step(stmt) == SQLITE_ROW {
+                out.append((0..<sqlite3_column_count(stmt)).map { c in
+                    if sqlite3_column_type(stmt, c) == SQLITE_BLOB {
+                        return Data(bytes: sqlite3_column_blob(stmt, c), count: Int(sqlite3_column_bytes(stmt, c))).base64EncodedString()
+                    }
+                    return sqlite3_column_text(stmt, c).map { String(cString: $0) } ?? "NULL"
+                }.joined(separator: "|"))
+            }
+            return out
+        }
+        let tables = rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'Z%' AND name NOT LIKE 'Z!_%' ESCAPE '!'")
+        return Dictionary(uniqueKeysWithValues: tables.map { ($0, rows("SELECT * FROM \($0) ORDER BY Z_PK")) })
+    }
+
+    /// Backs `store` up with a password, restores it over different data, and checks that nothing changed.
+    private func assertRestoresExactly(_ store: URL) throws -> [String: Int] {
+        let original = dir.appendingPathComponent("original.sqlite"), restored = dir.appendingPathComponent("Restored.store")
+        try Backup.snapshot(from: store, to: original)
+        let backup = try Backup.make(.manual, store: original, folder: dir.appendingPathComponent("Backups"), encryption: .password("only for this test"))
+        XCTAssertTrue(BackupCrypto.isEncrypted(backup))
+        try withStore(restored) { $0.insert(Account(name: "Other data")) }
+        let opened = dir.appendingPathComponent("opened.sqlite")
+        try BackupCrypto.decrypt(backup, to: opened, password: "only for this test")
+        try Backup.verify(opened)
+        try Backup.replaceStore(restored, with: opened)
+
+        let before = try contents(original), after = try contents(restored)
+        XCTAssertEqual(Set(before.keys), Set(after.keys))
+        for (table, rows) in before { XCTAssertTrue(rows == after[table], "\(table) differs") }   // never prints the rows
+        // The app reads all of it, not only SQLite.
+        var counts: [String: Int] = [:]
+        try withStore(restored) { ctx in
+            func count<M: PersistentModel>(_ type: M.Type) throws { counts["Z\(M.self)".uppercased()] = try ctx.fetch(FetchDescriptor<M>()).count }
+            for model in Schema1.models { try count(model) }
+        }
+        XCTAssertEqual(counts.count, Schema1.models.count)
+        for (table, n) in counts { XCTAssertEqual(n, before[table]?.count, table) }
+        return counts
+    }
+
+    /// Covers every kind of record MacMoney has: a new one fails here until the sample includes it.
+    func testEveryKindOfRecordComesBackExactly() throws {
+        let store = dir.appendingPathComponent("MacMoney.store")
+        let suite = "MacMoneyBackupTests-\(UUID().uuidString)", defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try withStore(store) { ctx in
+            DemoBuilder(context: ctx, today: Day.date(year: 2026, month: 11, day: 25), downloads: dir.appendingPathComponent("Downloads"), defaults: defaults).build()
+            _ = AppSettings.current(in: ctx, defaults: defaults)
+            if try ctx.fetchCount(FetchDescriptor<ImportRecord>()) == 0 { ctx.insert(ImportRecord(fileName: "a.mny", sha256: "1", summary: "s")) }
+            let receipt = dir.appendingPathComponent("receipt.pdf")
+            try Data("r".utf8).write(to: receipt)
+            ReceiptFiles.attach([receipt], to: [try XCTUnwrap(try ctx.fetch(FetchDescriptor<PurchaseItem>()).first)], context: ctx)
+            // The newest settings: a rule for a vehicle, and an asset made from a purchase.
+            let car = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Vehicle>()).first)
+            let rule = try XCTUnwrap(try ctx.fetch(FetchDescriptor<PayeeRule>()).first)
+            rule.vehicleUUID = car.uuid
+            rule.vehicleExpense = .insurance
+            let asset = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Asset>()).first)
+            asset.sources = [try XCTUnwrap(try ctx.fetch(FetchDescriptor<Entry>()).first).uuid]
+        }
+        let counts = try assertRestoresExactly(store)
+        for (table, n) in counts { XCTAssertGreaterThan(n, 0, "\(table) isn't covered") }
+        try withStore(dir.appendingPathComponent("Restored.store")) { ctx in
+            XCTAssertTrue(try ctx.fetch(FetchDescriptor<PayeeRule>()).contains { $0.vehicleUUID != nil && $0.vehicleExpense == .insurance })
+            XCTAssertTrue(try ctx.fetch(FetchDescriptor<Asset>()).contains { !$0.sources.isEmpty })
+            XCTAssertTrue(try ctx.fetch(FetchDescriptor<Entry>()).contains { $0.vehicle != nil })
+        }
+    }
+
+    /// The same check on a copy of a real data file, which is only read: TEST_RUNNER_MACMONEY_REAL_STORE=<path>.
+    func testRealStoreComesBackExactly() throws {
+        guard let path = ProcessInfo.processInfo.environment["MACMONEY_REAL_STORE"] else { throw XCTSkip("no file given") }
+        let counts = try assertRestoresExactly(URL(fileURLWithPath: path))
+        print("REALSTORE", counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))
+    }
+
     func testBackupFilenameIncludesHostNameAndParsesLegacy() throws {
         let store = dir.appendingPathComponent("MacMoney.store")
         let folder = dir.appendingPathComponent("Backups")
