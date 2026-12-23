@@ -6,6 +6,23 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.17.0</title>
+      <pubDate>Wed, 23 Dec 2026 04:43:48 GMT</pubDate>
+      <sparkle:version>46</sparkle:version>
+      <sparkle:shortVersionString>0.17.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Create Assets from Purchases:</b> Bought equipment for the business? Click <b>Create Assets…</b> on <b>Schedule C</b> or <b>Assets</b>, or right-click transactions and choose <b>Create Asset…</b>. MacMoney fills in the name, date and cost. Several payments, such as a deposit and its balance, can make one asset, and you can link a purchase to an asset that's already in your list.</li>
+<li><b>Missing Asset Reminders:</b> <b>Schedule C</b>, <b>Assets</b> and the <b>Pre-Flight Audit</b> now list equipment purchases that aren't in Assets yet, so their depreciation isn't forgotten.</li>
+<li><b>First-Year Estimates:</b> Choose 7-year, 5-year or Section 179 to estimate a new asset's first year on line 13. It's marked as an estimate until you enter the amount your accountant filed.</li>
+<li><b>Not Deducted Twice:</b> When a purchase on an expense line becomes an asset, it moves off that line.</li>
+<li><b>Assets Layout Fix:</b> The <b>Remaining</b> column is no longer cut off in smaller windows.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.17.0/MacMoney-0.17.0.dmg" length="17825652" type="application/octet-stream" sparkle:edSignature="mfbwxWykpZjjHhtXE2IivgbTlvKzMyf1hwlZSMquxE6SoF2VEHhCBezUjF2pN4abZXXRLTFV93Km6xe0O8+yAQ=="/>
+    </item>
+    <item>
       <title>MacMoney 0.16.0</title>
       <pubDate>Tue, 22 Dec 2026 23:38:05 GMT</pubDate>
       <sparkle:version>44</sparkle:version>
