@@ -80,6 +80,10 @@ You can also tag one transaction at a time: right-click it in a register ▸ **B
 
 If you enter a different rate for 2022 or 2026, such as a blended one, it covers the whole year unless you also fill in **From July 1**.
 
+## Home office
+
+**Home Office** tab: enter the home's square feet and each area used only for the business, and choose the tag on the home's bills. MacMoney figures the simplified method and the regular method (Form 8829) side by side, with the profit limit and carryovers, and puts the one you choose on **line 30**. Leave the bills themselves personal; don't put them on line 25. See [Home Office](home-office.md).
+
 ## Assets and depreciation
 
 Equipment, computers and furniture are usually deducted over several years rather than when you buy them. The **Assets** tab keeps that list for each business.

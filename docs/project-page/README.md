@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.18.1 |
+| **Status** | Pre-release, version 0.19.0 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -31,8 +31,8 @@ Everything stays on the Mac. Financial data never leaves your computer (the only
 
 | | |
 |---|---|
-| Swift in the app | about 22,100 lines |
-| Unit tests | 122 |
+| Swift in the app | about 23,100 lines |
+| Unit tests | 128 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
@@ -127,7 +127,7 @@ Bookkeeping and accountant handoff for one or more sole-proprietor businesses.
 
 - Support multiple active businesses simultaneously (plus Inactive/Archived status to keep past reports without cluttering pickers)
 - Link whole accounts to a business, tag individual transactions in mixed personal accounts, or assign itemized purchase items per business
-- Map categories to Schedule C lines once; track business-use percentages, 50% meals, vehicles & mileage, and depreciable assets (line 13)
+- Map categories to Schedule C lines once; track business-use percentages, 50% meals, vehicles & mileage, the home office (both IRS methods, line 30), and depreciable assets (line 13)
 - **Tax Prep** hub: per-account review progress bars with one-click jump to unreviewed register rows, a **Schedule C Pre-Flight Audit** (missing lines, unreviewed items, $2,500+ capitalization check, meals/travel purpose reminders, duplicates, unlinked purchases), a **Category & Line Matrix**, and a **Payee Rules** manager
 - **Accountant Export Package**: multi-CSV folder (Schedule C, Profit & Loss, unified transaction & purchase detail with tags and receipt filenames, vehicles, assets, plus optional separate NY / State tax-tagged items) and a printable US-Letter PDF summary
 - Import drives from MileIQ, with a preview, updates instead of duplicates on re-import, and the IRS rate for each date
@@ -271,6 +271,10 @@ Built so the data file can be trusted — even when sharing a backup folder acro
 **Tag Transactions.** For business activity that runs through personal accounts: filter, select and tag transactions with a business, a tax line and a business-use percentage.
 
 ![Tag Transactions table with business and tax line columns](../screenshots/tag-transactions.png)
+
+**Home Office.** Business use of the home, with both IRS methods side by side and the bills behind them.
+
+![Square feet of a studio and garage storage, the simplified and regular deductions, and a list of home bills](../screenshots/home-office.png)
 
 **Vehicles & Mileage.** A vehicle's costs and trips in one list, with the standard mileage rate or actual expenses.
 

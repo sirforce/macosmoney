@@ -279,8 +279,9 @@ See **[Schedule C & Businesses](schedule-c.md)** for the full guide. In short:
 2. Link business-only accounts to it (edit the account), and/or use **Tag Transactions** to mark business items in mixed accounts.
 3. **Tax Line Setup:** map categories to Schedule C lines once.
 4. **Vehicles & Mileage:** add vehicles, log trips or [import them from MileIQ](importing-mileage.md), choose standard mileage or actual expenses. See [Vehicle Costs and Mileage](vehicle-costs.md) for fuel, insurance, repairs and payee rules that assign them.
-5. **Assets:** list equipment and enter each year's depreciation from your accountant's schedule; it goes on line 13. To bring in an existing list, see [Importing Assets and Depreciation](importing-assets.md).
-6. **Schedule C** and **Profit & Loss** tabs give the reports, with CSV export.
+5. **Home Office:** enter the home's and office's square feet and choose the tag on the home's bills. MacMoney compares the two IRS methods and puts the one you choose on line 30. See [Home Office](home-office.md).
+6. **Assets:** list equipment and enter each year's depreciation from your accountant's schedule; it goes on line 13. To bring in an existing list, see [Importing Assets and Depreciation](importing-assets.md).
+7. **Schedule C** and **Profit & Loss** tabs give the reports, with CSV export.
 
 ## Purchases
 

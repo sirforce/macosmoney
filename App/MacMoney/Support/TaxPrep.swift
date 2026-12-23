@@ -72,14 +72,14 @@ struct TaxPrepAudit {
 
     /// Equipment purchases that aren't in the asset list, so nothing is deducted for them.
     @MainActor
-    private static func equipmentFindings(range: ClosedRange<Date>, businesses: [Business], context: ModelContext) -> [AuditFinding] {
+    private static func equipmentFindings(_ reports: [ScheduleCReport], context: ModelContext) -> [AuditFinding] {
         var examples: [AuditFinding.Example] = []
-        for biz in businesses {
-            for p in ScheduleCReport(business: biz, range: range, context: context).missingAssets {
+        for report in reports {
+            for p in report.missingAssets {
                 let entry = p.isPurchaseItem ? nil : context.model(for: p.model) as? Entry
                 let root = entry?.splitParent ?? entry
                 let item = p.isPurchaseItem ? context.model(for: p.model) as? PurchaseItem : nil
-                examples.append(.init(date: p.date, title: p.payee.nilIfBlank ?? p.title, detail: [biz.name, p.detail].filter { !$0.isEmpty }.joined(separator: " · "),
+                examples.append(.init(date: p.date, title: p.payee.nilIfBlank ?? p.title, detail: [report.business, p.detail].filter { !$0.isEmpty }.joined(separator: " · "),
                                       cents: p.cents, entryID: root?.persistentModelID, accountID: root?.account?.persistentModelID,
                                       purchaseUUID: item?.purchase?.uuid))
             }
@@ -89,6 +89,19 @@ struct TaxPrepAudit {
             severity: .warning, title: "Equipment purchases not in Assets",
             detail: "Nothing is deducted for these yet. On the business's Schedule C or Assets tab, click Create Assets… and ask your accountant how to depreciate them.",
             count: examples.count, totalCents: examples.reduce(0) { $0 + $1.cents }, examples: examples)]
+    }
+
+    /// Home office details that leave line 30 missing or wrong.
+    @MainActor
+    private static func homeOfficeFindings(_ reports: [ScheduleCReport], range: ClosedRange<Date>) -> [AuditFinding] {
+        reports.compactMap { report in
+            guard let h = report.homeOffice, !h.reminders.isEmpty else { return nil }
+            let cents = h.isChosen ? h.line30Cents : max(h.simplifiedAllowed, h.regular.allowed)
+            return AuditFinding(
+                severity: .warning, title: "Check the home office", detail: h.reminders.joined(separator: " "), count: 1, totalCents: cents,
+                examples: [.init(date: range.upperBound, title: "Business use of home", detail: "\(report.business) · Home Office tab",
+                                 cents: cents, entryID: nil, accountID: nil, purchaseUUID: nil)])
+        }
     }
 
     /// Vehicles whose miles and costs don't add up to the deduction they look like.
@@ -482,7 +495,9 @@ struct TaxPrepAudit {
         let assetBusinesses = business.map { [$0] } ?? ((try? context.fetch(FetchDescriptor<Business>())) ?? [])
         audit.findings += assetFindings(range: range, businesses: assetBusinesses, context: context)
         audit.findings += vehicleFindings(range: range, businesses: assetBusinesses)
-        audit.findings += equipmentFindings(range: range, businesses: assetBusinesses, context: context)
+        let reports = assetBusinesses.map { ScheduleCReport(business: $0, range: range, context: context) }
+        audit.findings += equipmentFindings(reports, context: context)
+        audit.findings += homeOfficeFindings(reports, range: range)
 
         audit.findings.sort { $0.severity > $1.severity }
         audit.matrix = matrixAccum.map { k, v in
@@ -612,7 +627,14 @@ enum AccountantExporter {
                 written.append(stURL)
             }
 
-            // 7. Printable Accountant Summary PDF
+            // Home office worksheet, both methods (when set up)
+            if let h = report.homeOffice, !h.setup.isEmpty {
+                let hURL = targetDir.appendingPathComponent("07-Home-Office.csv")
+                try h.csv(business: biz.name).write(to: hURL, atomically: true, encoding: .utf8)
+                written.append(hURL)
+            }
+
+            // Printable Accountant Summary PDF
             let pdfURL = targetDir.appendingPathComponent("00-Accountant-Summary.pdf")
             try renderSummaryPDF(business: biz, report: report, audit: audit, stateItems: stateItems, to: pdfURL)
             written.append(pdfURL)
@@ -675,10 +697,12 @@ enum AccountantExporter {
         for line in TaxLine.allCases where line.part == .cogs && report.cents(line) != 0 {
             out.append(CSV.row(["COGS", line.rawValue, line.title, "\(Cents.decimal(report.cents(line)))"]))
         }
-        for line in TaxLine.allCases where line.part == .expenses && report.cents(line) != 0 {
+        for line in TaxLine.allCases where line.part == .expenses && line != .homeOffice && report.cents(line) != 0 {
             out.append(CSV.row(["Expense", line.rawValue, line.title, "\(Cents.decimal(report.cents(line)))"]))
         }
         out.append(CSV.row(["Expense", "28", "Total Expenses", "\(Cents.decimal(report.totalExpenses))"]))
+        out.append(CSV.row(["Summary", "29", "Tentative Profit (Loss)", "\(Cents.decimal(report.tentativeProfit))"]))
+        out.append(CSV.row(["Expense", "30", TaxLine.homeOffice.title, "\(Cents.decimal(report.cents(.homeOffice)))"]))
         out.append(CSV.row(["Summary", "31", "Net Profit (Loss)", "\(Cents.decimal(report.netProfit))"]))
         return out.joined(separator: "\n") + "\n"
     }
@@ -867,10 +891,12 @@ enum AccountantExporter {
 
         // Part II — Expenses
         sectionHeader("Part II · Expenses")
-        for line in TaxLine.allCases where line.part == .expenses && report.cents(line) != 0 {
+        for line in TaxLine.allCases where line.part == .expenses && line != .homeOffice && report.cents(line) != 0 {
             amountRow(line.label, report.cents(line))
         }
         amountRow("Line 28 · Total expenses", report.totalExpenses, bold: true)
+        amountRow("Line 29 · Tentative profit (loss)", report.tentativeProfit)
+        amountRow(TaxLine.homeOffice.label, report.cents(.homeOffice))
         amountRow("Line 31 · Net profit (loss)", report.netProfit, bold: true)
 
         // Part V — Other expenses
@@ -888,6 +914,16 @@ enum AccountantExporter {
                 let miles = String(format: "%.1f", Double(v.businessTenths) / 10)
                 let method = v.usesStandardRate ? "Standard rate" : "Actual"
                 amountRow("\(v.name) (\(method), \(miles) business mi, \(String(format: "%.0f%%", v.businessPercent * 100)))", v.line9Cents)
+            }
+        }
+
+        // Home office
+        if let h = report.homeOffice, h.isChosen {
+            sectionHeader("Business Use of Home (Line 30)")
+            let share = HomeOfficeWorksheet.percent(h.setup.businessShare)
+            amountRow("\(h.setup.method.title): \(h.setup.officeSqFt.formatted()) of \(h.setup.totalSqFt.formatted()) sq ft (\(share))", h.line30Cents)
+            if h.setup.method == .regular && h.regular.carryOperating + h.regular.carryDepreciation > 0 {
+                amountRow("Carries to \(String(h.year + 1))", h.regular.carryOperating + h.regular.carryDepreciation)
             }
         }
 

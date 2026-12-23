@@ -91,12 +91,15 @@ struct ProfitLossView: View {
         }
         let replacedEntryUUIDs = Set(purchases.compactMap { $0.hasReviewedItems ? $0.entryUUID : nil })
 
+        // The home office worksheet replaces anything put on line 30 directly.
+        let homeYear = tagFilter.isActive ? nil : HomeOfficeWorksheet.fullYear(range).flatMap { business.homeOffice($0).method == .undecided ? nil : $0 }
         var income: [String: Int] = [:], expense: [String: Int] = [:]
         var months: [Date: (Int, Int)] = [:]
         for e in entries {
             guard !e.isVoid, !e.isSplit, !e.isTransfer, e.effectiveBusiness?.persistentModelID == bid else { continue }
             let root = e.splitParent ?? e
             if replacedEntryUUIDs.contains(root.uuid) { continue }
+            if homeYear != nil, e.vehicle == nil, e.effectiveTaxLine == .homeOffice { continue }
             let effectiveTags = e.tags.isEmpty && e.splitParent != nil ? root.tags : e.tags
             guard tagFilter.matches(effectiveTags) else { continue }
             let portion = Int((Double(e.amountCents) * Double(e.businessPercent) / 100).rounded())
@@ -120,6 +123,7 @@ struct ProfitLossView: View {
             for item in p.sortedItems {
                 guard !item.isHidden, !item.returned, item.businessUUID == buuid else { continue }
                 guard item.taxLine != .capitalPurchase && item.taxLine != .notDeductible else { continue }
+                if homeYear != nil, item.taxLine == .homeOffice { continue }
                 guard tagFilter.matches(item.tags) else { continue }
                 let pct = max(0, min(100, item.businessPercent))
                 let portion = Int((Double(item.amountCents) * Double(pct) / 100).rounded())
@@ -132,6 +136,11 @@ struct ProfitLossView: View {
         if !tagFilter.isActive {
             let depreciation = Asset.all(for: business, in: context).reduce(0) { $0 + $1.depreciationCents(in: range) }
             if depreciation != 0 { expense["Depreciation (asset list)"] = depreciation }
+            // Nor is the home office, once a method is chosen for a full tax year.
+            if homeYear != nil,
+               let home = ScheduleCReport(business: business, range: range, context: context).homeOffice, home.line30Cents != 0 {
+                expense["Home office (line 30)"] = home.line30Cents
+            }
         }
         var pl = PL()
         pl.income = income.map { ($0.key, $0.value) }.sorted { $0.cents > $1.cents }

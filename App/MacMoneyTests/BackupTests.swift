@@ -236,6 +236,8 @@ final class BackupTests: XCTestCase {
             rule.vehicleUUID = car.uuid
             rule.vehicleExpense = .insurance
             let asset = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Asset>()).first)
+            let studio = try XCTUnwrap(try ctx.fetch(FetchDescriptor<Business>()).first { !$0.homeOfficeYears.isEmpty })
+            XCTAssertFalse(studio.homeOffice(2025).spaces.isEmpty)
             asset.sources = [try XCTUnwrap(try ctx.fetch(FetchDescriptor<Entry>()).first).uuid]
         }
         let counts = try assertRestoresExactly(store)
@@ -244,6 +246,7 @@ final class BackupTests: XCTestCase {
             XCTAssertTrue(try ctx.fetch(FetchDescriptor<PayeeRule>()).contains { $0.vehicleUUID != nil && $0.vehicleExpense == .insurance })
             XCTAssertTrue(try ctx.fetch(FetchDescriptor<Asset>()).contains { !$0.sources.isEmpty })
             XCTAssertTrue(try ctx.fetch(FetchDescriptor<Entry>()).contains { $0.vehicle != nil })
+            XCTAssertTrue(try ctx.fetch(FetchDescriptor<Business>()).contains { $0.homeOffice(2025).method == .regular })
         }
     }
 

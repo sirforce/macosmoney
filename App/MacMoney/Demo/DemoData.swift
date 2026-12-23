@@ -1109,6 +1109,23 @@ final class DemoBuilder {
         preset("Paychecks", "depositSources", ["Larkspur Medical Group"], period: .allDates)
     }
 
+    /// A studio room and part of the garage, for last year and this one.
+    private func makeHomeOffice(tag: Tag) {
+        var y = HomeOfficeYear()
+        y.homeSqFt = 2_100
+        y.spaces = [.init(name: "Studio", sqFt: 220), .init(name: "Gear storage", sqFt: 130, addedSqFt: 420)]
+        y.tagUUID = tag.uuid
+        let year = Day.year(of: today)
+        studio.setHomeOffice(y, year: year)
+        y.method = .regular
+        y.mortgageInterestCents = 9_140_00
+        y.realEstateTaxCents = 3_865_00
+        y.insuranceCents = 1_284_00
+        y.depreciationCents = 742_00
+        y.itemizes = true
+        studio.setHomeOffice(y, year: year - 1)
+    }
+
     private func makeTagsAndPayeeRules() {
         func makeTag(_ name: String, _ color: TagColor, _ notes: String, daysAgo: Int) -> Tag {
             let t = Tag(name: name, color: color)
@@ -1125,6 +1142,9 @@ final class DemoBuilder {
         let designConf = makeTag("DesignConf", .orange, "Annual design conference airfare, hotel, and registration", daysAgo: 90)
         let stateTax = makeTag("State Sales Tax", .red, "Purchases tracked for state sales and use tax reporting", daysAgo: 60)
         let homeUpkeep = makeTag("Home Upkeep", .indigo, "Major home repairs, hardware runs, and seasonal maintenance", daysAgo: 30)
+
+        let homeOffice = makeTag("Home Office Bills", .yellow, "Whole-home bills shared with the studio (Home Office tab)", daysAgo: 20)
+        makeHomeOffice(tag: homeOffice)
 
         let entries = (try? ctx.fetch(FetchDescriptor<Entry>())) ?? []
         for e in entries where !e.isSplitLine {
@@ -1150,6 +1170,9 @@ final class DemoBuilder {
                 tags.insert(designConf.uuid)
             } else if payeeName.contains("timberline hardware") {
                 tags.insert(homeUpkeep.uuid)
+            }
+            if payeeName.contains("cascade power") || payeeName.contains("riverbend water") || payeeName.contains("maple ridge hoa") {
+                tags.insert(homeOffice.uuid)
             }
             if !tags.isEmpty { e.tags = tags }
         }

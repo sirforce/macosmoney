@@ -165,6 +165,8 @@ final class Business {
     /// Inactive businesses stay out of assignment pickers while keeping historical reports.
     /// Stored inverted (`isArchived = false`) so older backups without this column migrate as active.
     var isArchived: Bool = false
+    /// Business use of the home by tax year (`HomeOfficeYear`), as JSON.
+    var homeOfficeJSON: String = ""
 
     @Relationship(deleteRule: .nullify, inverse: \Account.business)
     var accounts: [Account]? = []

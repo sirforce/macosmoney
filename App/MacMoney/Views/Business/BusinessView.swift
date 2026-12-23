@@ -15,6 +15,7 @@ struct BusinessView: View {
         case purchases = "Purchases"
         case tag = "Tag Transactions"
         case vehicles = "Vehicles & Mileage"
+        case homeOffice = "Home Office"
         case assets = "Assets"
         case taxLines = "Tax Line Setup"
         var id: String { rawValue }
@@ -23,7 +24,36 @@ struct BusinessView: View {
     @State private var tab: Tab = DemoTour.preset("business.tab").flatMap(Tab.init(rawValue:)) ?? .scheduleC
     @State private var editing = false
 
+    /// In the page rather than the toolbar, which hides the whole row when it doesn't fit.
+    private var tabs: some View {
+        let picker = Picker("Section", selection: $tab) {
+            ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+        }
+        .labelsHidden()
+        return ViewThatFits(in: .horizontal) {
+            picker.pickerStyle(.segmented).fixedSize()
+            picker.pickerStyle(.menu).fixedSize()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
     var body: some View {
+        VStack(spacing: 0) {
+            tabs
+            Divider()
+            page.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .navigationTitle(business.isActive ? business.name : "\(business.name) (Inactive)")
+        .toolbar {
+            ToolbarItem {
+                Button { editing = true } label: { Label("Business Settings", systemImage: "gearshape") }
+            }
+        }
+        .sheet(isPresented: $editing) { BusinessEditor(business: business) }
+    }
+
+    private var page: some View {
         Group {
             switch tab {
             case .scheduleC:
@@ -32,29 +62,18 @@ struct BusinessView: View {
                     onFixLines: { tab = .tag },
                     onFixPurchaseLines: { tab = .purchases },
                     onReviewPurchase: openPurchase,
-                    onOpenTaxPrep: { openTaxPrep(business.uuid) }
+                    onOpenTaxPrep: { openTaxPrep(business.uuid) },
+                    onOpenHomeOffice: { tab = .homeOffice }
                 )
             case .profitLoss: ProfitLossView(business: business)
             case .purchases: PurchasesView(scopedBusiness: business, open: open)
             case .tag: TagTransactionsView(business: business)
             case .vehicles: VehiclesView(business: business, open: open)
+            case .homeOffice: HomeOfficeView(business: business, open: open)
             case .assets: AssetsView(business: business)
             case .taxLines: TaxLineSetupView(business: business)
             }
         }
-        .navigationTitle(business.isActive ? business.name : "\(business.name) (Inactive)")
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Picker("", selection: $tab) {
-                    ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-            }
-            ToolbarItem {
-                Button { editing = true } label: { Label("Business Settings", systemImage: "gearshape") }
-            }
-        }
-        .sheet(isPresented: $editing) { BusinessEditor(business: business) }
     }
 }
 
@@ -178,6 +197,7 @@ struct ScheduleCView: View {
     var onFixPurchaseLines: () -> Void = {}
     var onReviewPurchase: (UUID) -> Void = { _ in }
     var onOpenTaxPrep: () -> Void = {}
+    var onOpenHomeOffice: () -> Void = {}
 
     @State private var year = Day.year(of: Day.today) - (DemoTour.preset("business.lastYear") == nil ? 0 : 1)
     @State private var custom = false
@@ -302,10 +322,14 @@ struct ScheduleCView: View {
                 }
             }
             Section("Part II · Expenses") {
-                ForEach(TaxLine.allCases.filter { $0.part == .expenses }) { line in
+                ForEach(TaxLine.allCases.filter { $0.part == .expenses && $0 != .homeOffice }) { line in
                     if showZero || r.cents(line) != 0 { lineRow(r, line) }
                 }
                 totalRow("Line 28 · Total expenses", r.totalExpenses, bold: true)
+                if r.cents(.homeOffice) != 0 || r.homeOffice?.setup.isEmpty == false || showZero {
+                    totalRow("Line 29 · Tentative profit (loss)", r.tentativeProfit)
+                    homeOfficeRow(r)
+                }
                 totalRow("Line 31 · Net profit (loss)", r.netProfit, bold: true)
             }
             ForEach(r.vehicles) { v in
@@ -362,6 +386,27 @@ struct ScheduleCView: View {
             }
         }
         .disabled((total?.items.isEmpty ?? true) && line != .carTruck && !(line == .depreciation && !r.assets.isEmpty))
+    }
+
+    /// Line 30: the worksheet's figures when a method is chosen, else whatever was put on the line.
+    @ViewBuilder private func homeOfficeRow(_ r: ScheduleCReport) -> some View {
+        if let h = r.homeOffice, h.isChosen || !h.setup.isEmpty {
+            DisclosureGroup {
+                ForEach(h.summary, id: \.label) { row in
+                    HStack { Text(row.label).foregroundStyle(.secondary); Spacer(); Text(row.value).monospacedDigit() }.font(.callout)
+                }
+                Button("Open Home Office") { onOpenHomeOffice() }.buttonStyle(.link)
+            } label: {
+                HStack {
+                    Text(TaxLine.homeOffice.label)
+                    Spacer()
+                    if !h.isChosen { Text("Choose a method in Home Office").font(.caption).foregroundStyle(.orange) }
+                    Text(Cents.string(r.cents(.homeOffice))).monospacedDigit().frame(width: 120, alignment: .trailing)
+                }
+            }
+        } else {
+            lineRow(r, .homeOffice)
+        }
     }
 
     private func createAsset(_ r: ScheduleCReport, _ p: AssetPurchase?) {
@@ -492,7 +537,7 @@ struct AllBusinessesView: View {
                     GridRow {
                         Text(r.business)
                         Text(Cents.string(r.grossIncome)).monospacedDigit()
-                        Text(Cents.string(r.totalExpenses)).monospacedDigit()
+                        Text(Cents.string(r.grossIncome - r.netProfit)).monospacedDigit()
                         Text(Cents.string(r.netProfit)).monospacedDigit().foregroundStyle(r.netProfit < 0 ? .red : .primary)
                         Text(r.needsLine.isEmpty ? "—" : "\(r.needsLine.count)").foregroundStyle(r.needsLine.isEmpty ? Color.secondary : .orange)
                     }
@@ -501,7 +546,7 @@ struct AllBusinessesView: View {
                 GridRow {
                     Text("Total").bold()
                     Text(Cents.string(reports.reduce(0) { $0 + $1.grossIncome })).monospacedDigit().bold()
-                    Text(Cents.string(reports.reduce(0) { $0 + $1.totalExpenses })).monospacedDigit().bold()
+                    Text(Cents.string(reports.reduce(0) { $0 + $1.grossIncome - $1.netProfit })).monospacedDigit().bold()
                     Text(Cents.string(reports.reduce(0) { $0 + $1.netProfit })).monospacedDigit().bold()
                     Text("")
                 }

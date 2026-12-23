@@ -76,6 +76,8 @@ enum DemoTour {
         DemoScene(name: "vehicles-and-mileage", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage"]),
         DemoScene(name: "vehicle-guide", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage", "vehicles.guide": "1"]),
         DemoScene(name: "mileage-import", business: "Juniper Lane Studio", presets: ["business.tab": "Vehicles & Mileage", "vehicles.import": "1"]),
+        DemoScene(name: "home-office", business: "Juniper Lane Studio", presets: ["business.tab": "Home Office", "business.lastYear": "1"]),
+        DemoScene(name: "home-office-guide", business: "Juniper Lane Studio", presets: ["business.tab": "Home Office", "homeOffice.guide": "1"]),
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
         DemoScene(name: "assets-filtered", business: "Juniper Lane Studio",
                   presets: ["business.tab": "Assets", "business.lastYear": "1", "assets.show": "In Use", "assets.search": "macrs camera"]),

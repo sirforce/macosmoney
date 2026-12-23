@@ -180,8 +180,19 @@ struct FastTable<Row: Identifiable>: NSViewRepresentable where Row.ID: Hashable 
         /// was less (judged by the date and amount columns). Otherwise widths the user has set stay.
         private func fitColumns(_ table: NSTableView) {
             let shown = table.tableColumns.filter { !$0.isHidden }.compactMap { tc in columnsByID[tc.identifier.rawValue].map { (tc, $0) } }
-            guard let room = table.enclosingScrollView?.contentView.bounds.width, room > 0, !shown.isEmpty else { return }
+            guard let scroll = table.enclosingScrollView, scroll.bounds.width > 0, !shown.isEmpty else { return }
             let gaps = table.rect(ofColumn: table.numberOfColumns - 1).maxX - shown.reduce(0) { $0 + $1.0.width }
+            // Worked out here because the scroll view's own answer can be stale: after the columns shrink it
+            // can keep a sideways scroll bar nothing needs, and lay the rows out under the one on the right.
+            let rows = CGFloat(display.count) * (table.rowHeight + table.intercellSpacing.height) + (table.headerView?.frame.height ?? 0)
+            let bar = scroll.scrollerStyle == .legacy && rows > scroll.bounds.height
+                ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+            let room = scroll.bounds.width - bar
+            let overflows = shown.reduce(gaps) { $0 + $1.1.minWidth } > room
+            if scroll.hasHorizontalScroller != overflows {
+                scroll.hasHorizontalScroller = overflows
+                scroll.tile()
+            }
             let now = shown.reduce(gaps) { $0 + $1.0.width }
             guard now > room + 1 || (now < room + 1 && shown.contains { $0.0.width < $0.1.width - 1 && $0.1.monospaced }) else { return }
             let widths = FastTableFit.widths(shown.map { .init(ideal: $0.1.width, min: $0.1.minWidth, isAmount: $0.1.alignment == .right) }, room: room - gaps)

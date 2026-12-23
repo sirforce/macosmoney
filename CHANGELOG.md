@@ -2,6 +2,23 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.19.0] - 2026-12-23
+
+### Added
+- **Home Office tab (`HomeOffice.swift`, `HomeOfficeView.swift`):** business use of the home for each tax year. Enter the home and business square feet, including part of a garage that isn't in the home's total, and choose the tag on the home's bills. The simplified method and Form 8829 are figured side by side with the profit limit, last year's carryovers and what carries forward. The method you choose goes on line 30.
+- The home office appears on **Schedule C**, in **Profit & Loss**, the **Pre-Flight Audit** and the **Accountant Package** (`07-Home-Office.csv`). Bills already counted on another line are listed and left out.
+- **Home Office guide** in the app, the Help menu and `docs/home-office.md`.
+
+### Changed
+- **Schedule C totals follow the form:** line 28 no longer includes the home office, and lines 29 and 30 are shown before line 31. Net profit is the same.
+- A business's tabs are in the page instead of the toolbar, which hid them all when they didn't fit. In a narrow window they become a menu.
+
+### Fixed
+- **Lists that fit their columns (`FastTable`):** after a window got narrower, the scroll bar could cover the amounts, with a sideways scroll bar nothing needed.
+
+### Tests
+- Form 8829 limits and carryovers, the simplified cap, garages, bill types, tagged bills reaching line 30 once, and home office details in a restored backup.
+
 ## [0.18.1] - 2026-12-23
 
 ### Changed

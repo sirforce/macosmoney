@@ -120,6 +120,8 @@ struct ScheduleCReport {
         case .carTruck: return base + vehicles.reduce(0) { $0 + $1.line9Cents }
         case .rentVehicles: return base + vehicles.reduce(0) { $0 + $1.line20aCents }
         case .depreciation: return base + assetDepreciationCents
+        // Once a method is chosen, the worksheet replaces whatever was put on the line directly.
+        case .homeOffice: return homeOffice.flatMap { $0.isChosen ? $0.line30Cents : nil } ?? base
         default: return base
         }
     }
@@ -128,8 +130,13 @@ struct ScheduleCReport {
     var costOfGoodsSold: Int { [TaxLine.cogsPurchases, .cogsLabor, .cogsMaterials, .cogsOther].reduce(0) { $0 + cents($1) } }
     var grossProfit: Int { grossReceipts - costOfGoodsSold }
     var grossIncome: Int { grossProfit + cents(.otherIncome) }
-    var totalExpenses: Int { TaxLine.allCases.filter { $0.part == .expenses }.reduce(0) { $0 + cents($1) } }
-    var netProfit: Int { grossIncome - totalExpenses }
+    /// Line 28, which leaves out the home office.
+    var totalExpenses: Int { TaxLine.allCases.filter { $0.part == .expenses && $0 != .homeOffice }.reduce(0) { $0 + cents($1) } }
+    /// Line 29. The home office deduction is limited by it.
+    var tentativeProfit: Int { grossIncome - totalExpenses }
+    var netProfit: Int { tentativeProfit - cents(.homeOffice) }
+    /// Business use of the home, when the range is one full tax year and isn't filtered by tag.
+    var homeOffice: HomeOfficeWorksheet?
 
     /// Part V detail: what makes up "Other expenses".
     var otherExpenseBreakdown: [(label: String, cents: Int)] {
@@ -299,16 +306,24 @@ struct ScheduleCReport {
             }
         }
         needsLine.sort { $0.date < $1.date }
+        if !tagFilter.isActive, let year = HomeOfficeWorksheet.fullYear(range) {
+            let setup = business.homeOffice(year)
+            let found = HomeOfficeWorksheet.collect(setup, business: business, entries: entries, purchases: purchases, range: range,
+                                                    linked: entryByUUID, replaced: replacedEntryUUIDs)
+            homeOffice = HomeOfficeWorksheet(year: year, setup: setup, tentativeProfit: tentativeProfit, bills: found.bills, conflicts: found.conflicts)
+        }
     }
 
     func csv() -> String {
         var out = [CSV.row(["Schedule C", business, "\(Day.string(range.lowerBound)) – \(Day.string(range.upperBound))"]), ""]
         out.append(CSV.row(["Line", "Description", "Amount"]))
-        for line in TaxLine.allCases where cents(line) != 0 {
+        for line in TaxLine.allCases where cents(line) != 0 && line != .homeOffice {
             out.append(CSV.row([line.rawValue, line.title, "\(Cents.decimal(cents(line)))"]))
         }
         out.append(CSV.row(["7", "Gross income", "\(Cents.decimal(grossIncome))"]))
         out.append(CSV.row(["28", "Total expenses", "\(Cents.decimal(totalExpenses))"]))
+        out.append(CSV.row(["29", "Tentative profit (loss)", "\(Cents.decimal(tentativeProfit))"]))
+        out.append(CSV.row(["30", TaxLine.homeOffice.title, "\(Cents.decimal(cents(.homeOffice)))"]))
         out.append(CSV.row(["31", "Net profit (loss)", "\(Cents.decimal(netProfit))"]))
         for v in vehicles {
             out.append("")
@@ -320,6 +335,11 @@ struct ScheduleCReport {
                 out.append(CSV.row(["", k.title, "\(Cents.decimal(c))"]))
             }
             out.append(CSV.row(["", "Line 9 amount", "\(Cents.decimal(v.line9Cents))"]))
+        }
+        if let h = homeOffice, h.isChosen {
+            out.append("")
+            out.append(CSV.row(["Business use of home (line 30)"]))
+            out += h.summary.map { CSV.row(["", $0.label, $0.value]) }
         }
         if !assets.isEmpty {
             out.append("")

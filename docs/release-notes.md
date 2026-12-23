@@ -2,6 +2,15 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.19.0
+
+- **Home Office:** Each business has a new **Home Office** tab. Enter the square feet of your home and of each space used only for the business, and choose the tag you use for the home's bills. MacMoney compares the simplified method with the regular method (Form 8829), including the profit limit and amounts carried forward. The method you choose goes on Schedule C line 30.
+- **Part of a Garage:** Using half the garage? Enter that area and the size of the whole garage, and the business share is figured fairly.
+- **For Your Accountant:** The Accountant Package now includes a home office worksheet with both methods and every bill. **About Home Office** explains what counts and what to leave out.
+- **Schedule C Totals Match the Form:** Line 28 no longer includes the home office, and lines 29 and 30 are shown. Net profit is the same.
+- **Business Tabs Stay Visible:** The tabs moved from the toolbar into the page. In a narrow window they become a menu.
+- **Amounts No Longer Covered:** After making a window narrower, a scroll bar could cover the amounts in **Assets** and **Vehicles & Mileage**.
+
 ## 0.18.1
 
 - **Longer Backup History:** MacMoney now also keeps the last automatic backup from each of the 14 most recent days and 12 most recent months. Before, opening and quitting often in one day could push out all the older ones. Manual backups are still never deleted.
