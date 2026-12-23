@@ -64,6 +64,7 @@ You can also tag one transaction at a time: right-click it in a register ▸ **B
 3. **Log trips** (date, miles, business / commuting / personal, purpose), or enter yearly odometer totals. Already use MileIQ? **Import from MileIQ…** brings in the drives; see [Importing Mileage from MileIQ](importing-mileage.md).
 4. **No longer using a vehicle?** Turn off **Active** to keep its history. To remove it and its trips, select it and click the trash button; transactions assigned to it stay with the business but need a Schedule C line.
 5. Tag vehicle expenses: Tag Transactions ▸ **Vehicle**, the transaction form's vehicle and expense type, or a payee rule. [Vehicle Costs and Mileage](vehicle-costs.md) covers what goes where and the common mistakes.
+6. **See everything for a vehicle:** its transactions and trips are in one list, with a filter for car expenses that have no vehicle yet, and **Export CSV…**.
 
 **IRS standard mileage rates** are editable under **IRS Rates…**. Each trip uses the rate for its date. Built-in values (cents per mile, from [irs.gov](https://www.irs.gov/tax-professionals/standard-mileage-rates); 2015–2020 are included too):
 

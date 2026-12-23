@@ -12,7 +12,7 @@ MacMoney is a native Mac app for people who still keep their finances in Microso
 
 | | |
 |---|---|
-| **Status** | Pre-release, version 0.17.1 |
+| **Status** | Pre-release, version 0.18.0 |
 | **Platform** | macOS 26 (Tahoe) or later |
 | **License** | MIT |
 | **Role** | Solo project: design, development and documentation |
@@ -31,8 +31,8 @@ Everything stays on the Mac. Financial data never leaves your computer (the only
 
 | | |
 |---|---|
-| Swift in the app | about 21,800 lines |
-| Unit tests | 117 |
+| Swift in the app | about 22,100 lines |
+| Unit tests | 119 |
 | Data models | 21 |
 | Network connections | 0 (except optional Sparkle update checks) |
 | Register rows shown without lag | 10,000+ |
@@ -272,9 +272,9 @@ Built so the data file can be trusted — even when sharing a backup folder acro
 
 ![Tag Transactions table with business and tax line columns](../screenshots/tag-transactions.png)
 
-**Vehicles & Mileage.** A trip log per vehicle, with the standard mileage rate or actual expenses.
+**Vehicles & Mileage.** A vehicle's costs and trips in one list, with the standard mileage rate or actual expenses.
 
-![Vehicle mileage log listing business trips with miles and purpose](../screenshots/vehicles-and-mileage.png)
+![One list of a vehicle's parking costs and business trips, with miles, amounts and totals](../screenshots/vehicles-and-mileage.png)
 
 **Assets and depreciation.** Equipment the business depreciates over several years, with each year's amount entered from the accountant's schedule. The year's total goes on Schedule C line 13.
 

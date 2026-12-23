@@ -74,6 +74,11 @@ Don't make a rule for a payee you use for more than one vehicle, such as a gas s
 
 ## 5. Check it
 
-- **Vehicles & Mileage** shows the year's assigned costs. Point at the total to see it by type.
+- **Vehicles & Mileage** lists the vehicle's transactions and trips together. Choose **Everything**, **Costs** or **Trips**, and turn on **All years** to see its whole history.
+  - Double-click a transaction to open it in its register. Right-click to change its type of cost or remove it from the vehicle.
+  - The **Note** column says why a cost isn't counted, such as one marked personal, or one the standard mileage rate already covers.
+  - **No Vehicle** lists the business's car and truck expenses that aren't assigned to any vehicle. Right-click to assign them.
+  - **Export CSV…** saves the list you're looking at.
+- Point at **Costs assigned** to see the year's total by type.
 - **Schedule C** shows the vehicle's miles, costs and line 9 amount.
 - **Tax Prep ▸ Pre-Flight Audit** warns when miles have no costs, when costs have no miles, or when costs won't count because the vehicle uses the standard rate.

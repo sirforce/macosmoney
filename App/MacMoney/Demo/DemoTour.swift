@@ -47,6 +47,8 @@ enum DemoTour {
 
     static let scenes: [DemoScene] = [
         DemoScene(name: "register-checking", account: "Joint Checking", focusPayee: "Cascade Power & Light"),
+        DemoScene(name: "register-recent", account: "Joint Checking",
+                  presets: ["register.filter": RegisterFilter.unreconciledOrLast30.rawValue]),
         DemoScene(name: "register-credit-card", account: "Rewards Visa", focusPayee: "Paws & Claws Vet"),
         DemoScene(name: "register-bulk-tags", account: "Studio Visa",
                   presets: ["register.filter": RegisterFilter.last12Months.rawValue, "register.selectCount": "4"]),

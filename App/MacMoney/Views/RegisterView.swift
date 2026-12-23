@@ -11,6 +11,7 @@ struct RegisterRow: Identifiable {
 enum RegisterFilter: String, CaseIterable, Identifiable {
     case all = "All transactions"
     case unreconciled = "Unreconciled"
+    case unreconciledOrLast30 = "Unreconciled + last 30 days"
     case flagged = "Flagged"
     case uncleared = "Uncleared"
     case last30 = "Last 30 days"
@@ -28,6 +29,9 @@ enum RegisterFilter: String, CaseIterable, Identifiable {
         switch self {
         case .all: true
         case .unreconciled: e.status != .reconciled
+        // Everything still open, however old, with recent activity that's already reconciled.
+        case .unreconciledOrLast30:
+            Self.unreconciled.includes(e, today: today) || Self.last30.includes(e, today: today)
         case .flagged: e.isFlagged
         case .uncleared: e.status == .uncleared
         case .last30: e.date >= Day.adding(.day, -30, to: today) && e.date <= today

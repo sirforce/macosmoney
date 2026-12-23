@@ -37,7 +37,7 @@ struct BusinessView: View {
             case .profitLoss: ProfitLossView(business: business)
             case .purchases: PurchasesView(scopedBusiness: business, open: open)
             case .tag: TagTransactionsView(business: business)
-            case .vehicles: VehiclesView(business: business)
+            case .vehicles: VehiclesView(business: business, open: open)
             case .assets: AssetsView(business: business)
             case .taxLines: TaxLineSetupView(business: business)
             }

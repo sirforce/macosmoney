@@ -215,6 +215,7 @@ struct TaxLineSetupView: View {
 struct VehiclesView: View {
     @Environment(\.modelContext) private var context
     let business: Business
+    var open: (PersistentIdentifier, PersistentIdentifier) -> Void = { _, _ in }
     @State private var selection: PersistentIdentifier?
     @State private var showRates = false
     @State private var picking = false
@@ -264,13 +265,14 @@ struct VehiclesView: View {
             .frame(minWidth: 200, idealWidth: 240, maxWidth: 300, maxHeight: .infinity)
             Group {
                 if let v = vehicles.first(where: { $0.persistentModelID == selection }) {
-                    VehicleDetail(vehicle: v).id(v.persistentModelID)
+                    VehicleDetail(vehicle: v, open: open).id(v.persistentModelID)
                 } else {
                     ContentUnavailableView(vehicles.isEmpty ? "Add a vehicle" : "Select a vehicle", systemImage: "car",
                                            description: Text("Log business, commuting and personal miles, and tag fuel, repairs, insurance and other costs to it from Tag Transactions or the transaction form."))
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Without a minimum width, the text that wraps here is measured as a tall, thin column and the window grows to fit it.
+            .frame(minWidth: 480, maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(isPresented: $showRates) { MileageRatesEditor() }
@@ -333,7 +335,14 @@ struct VehiclesView: View {
 
 private struct VehicleDetail: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.undoManager) private var undoManager
+    @Environment(LedgerIndex.self) private var index
     @Bindable var vehicle: Vehicle
+    var open: (PersistentIdentifier, PersistentIdentifier) -> Void
+    @State private var show: VehicleActivity.Show = .everything
+    @State private var allYears = false
+    @State private var activity = VehicleActivity()
+    @State private var exporting = false
     @State private var year = Day.year(of: Day.today)
     @State private var newDate = Day.today
     @State private var newMiles = ""
@@ -345,10 +354,16 @@ private struct VehicleDetail: View {
     @State private var deleting: Set<PersistentIdentifier> = []
 
     /// Only imported drives say where they began and ended.
-    private var hasPlaces: Bool { trips.contains { !$0.startPlace.isEmpty || !$0.endPlace.isEmpty } }
+    private var hasPlaces: Bool { shownTrips.contains { !$0.startPlace.isEmpty || !$0.endPlace.isEmpty } }
 
     private var trips: [MileageEntry] {
         (vehicle.trips ?? []).filter { Day.year(of: $0.date) == year }.sorted { $0.date > $1.date }
+    }
+
+    private var shownTrips: [MileageEntry] { allYears ? (vehicle.trips ?? []).sorted { $0.date > $1.date } : trips }
+
+    private var range: ClosedRange<Date> {
+        Day.date(year: allYears ? 1900 : year, month: 1, day: 1)...Day.date(year: allYears ? 2200 : year, month: 12, day: 31)
     }
 
     var body: some View {
@@ -395,34 +410,40 @@ private struct VehicleDetail: View {
 
             costSummary
 
-            HStack {
-                DatePicker("", selection: Binding(get: { Day.toLocal(newDate) }, set: { newDate = Day.normalize($0) }), displayedComponents: .date)
-                    .labelsHidden()
-                TextField("Miles", text: $newMiles).frame(width: 80)
-                Picker("", selection: $newKind) { ForEach(MileageKind.allCases) { Text($0.title).tag($0) } }.labelsHidden().frame(width: 120)
-                    .help(MileageKind.hint)
-                TextField("Purpose / destination", text: $newPurpose)
-                    .help("Why you drove and where to, such as “Client meeting, Main Street”. The IRS expects this for each business drive.")
-                Button("Add Trip") { addTrip() }.disabled(Cents.parse(newMiles) == nil)
+            listControls
+            if show == .everything || show == .trips {
+                HStack {
+                    DatePicker("", selection: Binding(get: { Day.toLocal(newDate) }, set: { newDate = Day.normalize($0) }), displayedComponents: .date)
+                        .labelsHidden()
+                    TextField("Miles", text: $newMiles).frame(width: 80)
+                    Picker("", selection: $newKind) { ForEach(MileageKind.allCases) { Text($0.title).tag($0) } }.labelsHidden().frame(width: 120)
+                        .help(MileageKind.hint)
+                    TextField("Purpose / destination", text: $newPurpose)
+                        .help("Why you drove and where to, such as “Client meeting, Main Street”. The IRS expects this for each business drive.")
+                    Button("Add Trip") { addTrip() }.disabled(Cents.parse(newMiles) == nil)
+                }
+                .padding(.horizontal, 12).padding(.bottom, 10)
             }
-            .padding(12)
-
-            FastTable(rows: trips, columns: [
-                FastColumn("Date", width: 84, min: 76, max: 110, monospaced: true, text: { Day.string($0.date) }).sorted { $0.date },
-                FastColumn("Miles", width: 64, min: 56, max: 90, align: .right, monospaced: true, text: { MileageImport.miles($0.tenthMiles) })
-                    .sorted { $0.tenthMiles },
-                FastColumn("Type", width: 90, min: 76, max: 120, text: { $0.kind.title },
-                           style: { FastCellStyle(dimmed: $0.kind != .business) }).sortedText { $0.kind.title },
-                FastColumn("Purpose", width: 190, min: 90, text: { $0.purpose }, style: { FastCellStyle(tooltip: $0.purpose) }).sortedText { $0.purpose },
-            ] + (hasPlaces ? [
-                FastColumn("From", width: 150, min: 70, text: { $0.startPlace }, style: { FastCellStyle(dimmed: true, tooltip: $0.startPlace) })
-                    .sortedText { $0.startPlace },
-                FastColumn("To", width: 150, min: 70, text: { $0.endPlace }, style: { FastCellStyle(dimmed: true, tooltip: $0.endPlace) })
-                    .sortedText { $0.endPlace },
-            ] : []), selection: $selected, autosave: hasPlaces ? "TripsWithPlaces" : "Trips", fitsWidth: true, defaultSort: ("Date", false),
-            menu: { ids in [.button(ids.count == 1 ? "Delete Trip…" : "Delete \(ids.count) Trips…") { deleting = ids }] },
-            onDelete: { deleting = $0 })
-            .id(hasPlaces)   // the table's columns are fixed once it's made
+            if show == .trips {
+                FastTable(rows: shownTrips, columns: [
+                    FastColumn("Date", width: 84, min: 76, max: 110, monospaced: true, text: { Day.string($0.date) }).sorted { $0.date },
+                    FastColumn("Miles", width: 64, min: 56, max: 90, align: .right, monospaced: true, text: { MileageImport.miles($0.tenthMiles) })
+                        .sorted { $0.tenthMiles },
+                    FastColumn("Type", width: 90, min: 76, max: 120, text: { $0.kind.title },
+                               style: { FastCellStyle(dimmed: $0.kind != .business) }).sortedText { $0.kind.title },
+                    FastColumn("Purpose", width: 190, min: 90, text: { $0.purpose }, style: { FastCellStyle(tooltip: $0.purpose) }).sortedText { $0.purpose },
+                ] + (hasPlaces ? [
+                    FastColumn("From", width: 150, min: 70, text: { $0.startPlace }, style: { FastCellStyle(dimmed: true, tooltip: $0.startPlace) })
+                        .sortedText { $0.startPlace },
+                    FastColumn("To", width: 150, min: 70, text: { $0.endPlace }, style: { FastCellStyle(dimmed: true, tooltip: $0.endPlace) })
+                        .sortedText { $0.endPlace },
+                ] : []), selection: $selected, autosave: hasPlaces ? "TripsWithPlaces" : "Trips", fitsWidth: true, defaultSort: ("Date", false),
+                menu: { ids in [.button(ids.count == 1 ? "Delete Trip…" : "Delete \(ids.count) Trips…") { deleting = ids }] },
+                onDelete: { deleting = $0 })
+                .id(hasPlaces)   // the table's columns are fixed once it's made
+            } else {
+                activityTable
+            }
         }
         .confirmationDialog(deleting.count == 1 ? "Delete this trip?" : "Delete \(deleting.count) trips?",
                             isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } })) {
@@ -433,8 +454,115 @@ private struct VehicleDetail: View {
                 selected = []
             }
         } message: { Text("Their miles come off this vehicle's totals and Schedule C.") }
+        .task(id: "\(index.version)|\(year)|\(allYears)|\(vehicle.methodRaw)|\(String(describing: vehicle.placedInService))|\(shownTrips.count)") {
+            activity = VehicleActivity(vehicle: vehicle, range: range, context: context)
+        }
+        .fileExporter(isPresented: $exporting, document: CSVDocument(text: VehicleActivity.csv(activity.rows(show), vehicle: vehicle.name)),
+                      contentType: .commaSeparatedText,
+                      defaultFilename: "\(vehicle.name) \(show.rawValue.lowercased()) \(allYears ? "all years" : String(year))") { _ in }
         .onAppear { odometer = vehicle.yearTotals[String(year)].map(String.init) ?? "" }
         .onChange(of: year) { odometer = vehicle.yearTotals[String(year)].map(String.init) ?? "" }
+    }
+
+    private var listControls: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                Picker("Show", selection: $show) {
+                    ForEach(VehicleActivity.Show.allCases) { s in
+                        Text(s == .unassigned && !activity.unassigned.isEmpty ? "\(s.rawValue) (\(activity.unassigned.count))" : s.rawValue).tag(s)
+                    }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                .help("No Vehicle lists this business's car and truck expenses that aren't assigned to any vehicle.")
+                Toggle("All years", isOn: $allYears).toggleStyle(.checkbox).fixedSize()
+                    .help("List every year. The miles and costs above stay for the year chosen there.")
+            }
+            HStack {
+                Text(listSummary).font(.callout).foregroundStyle(.secondary).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button { exporting = true } label: { Label("Export CSV…", systemImage: "square.and.arrow.up") }
+                    .fixedSize()
+                    .disabled(activity.rows(show).isEmpty)
+                    .help("Save this list for a spreadsheet or your accountant")
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .onChange(of: show) { selected = [] }
+    }
+
+    private var listSummary: String {
+        func count(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
+        if show == .unassigned {
+            return activity.unassigned.isEmpty ? "Every car and truck expense in this business has a vehicle."
+                : "\(count(activity.unassigned.count, "expense")), \(Cents.string(activity.unassignedCents)), on line 9 with no vehicle. Right-click to assign."
+        }
+        var parts: [String] = []
+        if show != .trips {
+            parts.append("\(count(activity.costs.count, "cost")), \(Cents.string(activity.countedCents)) counted")
+            let left = activity.uncounted
+            if !left.isEmpty { parts.append("\(count(left.count, "cost")) not counted (\(Cents.string(left.reduce(0) { $0 + ($1.cents ?? 0) })))") }
+        }
+        if show != .costs {
+            parts.append("\(count(activity.trips.count, "trip")), \(MileageImport.miles(activity.trips.reduce(0) { $0 + ($1.tenthMiles ?? 0) })) miles")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var activityTable: some View {
+        FastTable(rows: activity.rows(show), columns: [
+            FastColumn("Date", width: 84, min: 76, max: 110, monospaced: true, text: { Day.string($0.date) }).sorted { $0.date },
+            FastColumn("Type", width: 150, min: 70, max: 220, text: { $0.type }, style: { FastCellStyle(dimmed: $0.kind == .trip, tooltip: $0.type) })
+                .sortedText { $0.type },
+            FastColumn("Payee / Purpose", width: 230, min: 80, text: { $0.detail },
+                       style: { FastCellStyle(tooltip: $0.memo.isEmpty ? $0.detail : "\($0.detail)\n\($0.memo)") }).sortedText { $0.detail },
+            FastColumn("Account", width: 110, min: 46, text: { $0.account }, style: { FastCellStyle(dimmed: true, tooltip: $0.account) })
+                .sortedText { $0.account },
+            FastColumn("Miles", width: 62, min: 56, max: 90, align: .right, monospaced: true, text: { $0.tenthMiles.map(MileageImport.miles) ?? "" })
+                .sorted { $0.tenthMiles ?? -1 },
+            FastColumn("Amount", width: 92, min: 84, max: 130, align: .right, monospaced: true, text: { $0.cents.map { Cents.string($0) } ?? "" },
+                       style: { FastCellStyle(dimmed: !$0.isCounted) }).sorted { $0.cents ?? .min },
+            FastColumn("Note", width: 130, min: 36, text: { $0.note },
+                       style: { FastCellStyle(color: $0.note.isEmpty ? nil : .systemOrange, tooltip: $0.note.isEmpty ? nil : $0.note) }).sortedText { $0.note },
+        ], selection: $selected, autosave: "VehicleActivity", fitsWidth: true, defaultSort: ("Date", false),
+        menu: activityMenu, onDoubleClick: showInRegister)
+    }
+
+    private func entries(_ ids: Set<PersistentIdentifier>) -> [Entry] {
+        activity.rows(show).filter { ids.contains($0.id) && $0.kind != .trip && !$0.isPurchaseItem }.compactMap { context.model(for: $0.id) as? Entry }
+    }
+
+    private func showInRegister(_ row: VehicleActivity.Row) {
+        guard let e = entries([row.id]).first, let account = (e.splitParent ?? e).account else { return }
+        open((e.splitParent ?? e).persistentModelID, account.persistentModelID)
+    }
+
+    private func activityMenu(_ ids: Set<PersistentIdentifier>) -> [FastMenuItem] {
+        let rows = activity.rows(show).filter { ids.contains($0.id) }
+        let trips = Set(rows.filter { $0.kind == .trip }.map(\.id)), chosen = entries(ids)
+        var items: [FastMenuItem] = []
+        if !chosen.isEmpty && trips.isEmpty {
+            if rows.count == 1 { items += [.button("Show in Register") { showInRegister(rows[0]) }, .separator] }
+            let assigned = show != .unassigned
+            items.append(.submenu(assigned ? "Type of Cost" : "Assign to \(vehicle.name)", VehicleExpense.allCases.map { k in
+                .button(k.title, state: assigned && chosen.allSatisfy { ($0.vehicleExpense ?? .other) == k } ? .on : .off) {
+                    VehicleActivity.assign(chosen, to: vehicle, as: k, in: context, undoManager: undoManager)
+                    selected = []
+                }
+            }))
+            if assigned {
+                items.append(.button("Remove from Vehicle") {
+                    VehicleActivity.unassign(chosen, in: context, undoManager: undoManager)
+                    selected = []
+                })
+            }
+        } else if !trips.isEmpty && chosen.isEmpty {
+            items.append(.button(trips.count == 1 ? "Delete Trip…" : "Delete \(trips.count) Trips…") { deleting = trips })
+        } else if rows.contains(where: \.isPurchaseItem) {
+            items.append(.button("Set in Purchases", enabled: false) {})
+        } else {
+            items.append(.button("Select only costs or only trips", enabled: false) {})
+        }
+        return items
     }
 
     /// The year's assigned costs, and what to do if they and the miles don't add up to a deduction.

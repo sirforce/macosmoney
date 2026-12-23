@@ -94,6 +94,7 @@
 		ED91BBC371914F18DE27F403 /* BankImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C2C055AA31B9693BD97DDC /* BankImporter.swift */; };
 		EEE686B6F584F544F767D1DA /* BusinessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 303D27809B5A603AF544C1B8 /* BusinessView.swift */; };
 		F1113787D596445155D7D066 /* DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADE4C060DF75CC9CBE981B2F /* DemoData.swift */; };
+		F29B7984E24FF0D92EFE22DA /* VehicleActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83A22048ACBEF4E7AF4C0BDF /* VehicleActivity.swift */; };
 		F2F5582793834DE1E5CE2822 /* LedgerIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 539B75057124365D366BD2C6 /* LedgerIndex.swift */; };
 		F3FFCC79EA3675D60E59D0D0 /* ReceiptFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5DFBADC199AF2DB951B2C78 /* ReceiptFiles.swift */; };
 		F579143FBEB686EB07334FB1 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA88E0AC8FFFD60CC8DE7D56 /* ImportView.swift */; };
@@ -158,6 +159,7 @@
 		7B98E5B40368BE2F9A64FA97 /* PurchaseImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseImporter.swift; sourceTree = "<group>"; };
 		7C09C50DA62FECD8CC625CFD /* BillsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillsView.swift; sourceTree = "<group>"; };
 		7E517314F5BBF2D025FCD4F0 /* LedgerBulkComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerBulkComponents.swift; sourceTree = "<group>"; };
+		83A22048ACBEF4E7AF4C0BDF /* VehicleActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VehicleActivity.swift; sourceTree = "<group>"; };
 		84DCC552786B1DE850BB0B67 /* BillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BillTests.swift; sourceTree = "<group>"; };
 		8645046D4C506752C5ACFC93 /* RegisterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterView.swift; sourceTree = "<group>"; };
 		89D4D82A3EFC5A551DCB4C27 /* MacMoney.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacMoney.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -350,6 +352,7 @@
 				DE5C907D98CBB614607D49EF /* TaxPrep.swift */,
 				07A644230EDEFCBC9B1830E6 /* TestHost.swift */,
 				3A97E2530E0DA1B56E323784 /* Updater.swift */,
+				83A22048ACBEF4E7AF4C0BDF /* VehicleActivity.swift */,
 			);
 			path = Support;
 			sourceTree = "<group>";
@@ -628,6 +631,7 @@
 				5D78B834A50852FB8B784577 /* TaxPrepView.swift in Sources */,
 				4B4B908B83D6A457F238FEC8 /* TestHost.swift in Sources */,
 				435E46DCD05D167CD3D03B83 /* Updater.swift in Sources */,
+				F29B7984E24FF0D92EFE22DA /* VehicleActivity.swift in Sources */,
 				585EDAE453077DD6F5FCAA39 /* VehicleGuide.swift in Sources */,
 				8DB7D256B851BD1302DB9B74 /* XLSX.swift in Sources */,
 			);
@@ -724,7 +728,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.17.1;
+				MARKETING_VERSION = 0.18.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -821,7 +825,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.17.1;
+				MARKETING_VERSION = 0.18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

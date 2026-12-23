@@ -2,6 +2,12 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.18.0] - 2026-12-23
+
+### Added
+- **Vehicle activity list (`VehicleActivity.swift`):** **Vehicles & Mileage** shows a vehicle's transactions and trips together, for one year or all years, with a note on any cost Schedule C doesn't count. **No Vehicle** lists car and truck expenses with no vehicle, ready to assign. Open a transaction in its register, change its type of cost, remove it from the vehicle, or export the list as CSV.
+- **Register view, Unreconciled + last 30 days:** everything not reconciled yet, plus all activity from the past 30 days, reconciled or not.
+
 ## [0.17.1] - 2026-12-23
 
 ### Fixed

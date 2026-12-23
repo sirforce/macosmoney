@@ -2,6 +2,13 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.18.0
+
+- **Everything for a Vehicle in One List:** **Vehicles & Mileage** now shows a vehicle's transactions and trips together, for one year or all years. Double-click a transaction to open it in its register, or right-click to change its type of cost or remove it from the vehicle. A note explains any cost that isn't counted on Schedule C.
+- **Find Car Expenses With No Vehicle:** Choose **No Vehicle** to see car and truck expenses that aren't assigned yet, and right-click to assign them.
+- **Export:** Save the vehicle list as a CSV file for a spreadsheet or your accountant.
+- **New Register View:** **Unreconciled + last 30 days** shows everything not reconciled yet, plus all recent activity.
+
 ## 0.17.1
 
 - **Amounts No Longer Cut Off in Assets:** Costs of $10,000 or more could be shortened, even in a large window. Columns in **Assets** and **Vehicles & Mileage** now adjust when the window changes size, and names shorten before amounts do.

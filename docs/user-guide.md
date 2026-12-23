@@ -66,7 +66,7 @@ Select an account to open its register.
 
 **Header:** *Today's balance*, *Ending balance* (including future-dated entries), *Cleared balance*, **Balanced through** (the date of the newest reconciled transaction; hover it for the last statement's date and balance), and a flagged-count button that shows just the flagged entries.
 
-**View menu** (toolbar): All transactions · Unreconciled (default) · Flagged · Uncleared · Last 30 days · Last 12 months · This year · Last year · Upcoming.
+**View menu** (toolbar): All transactions · Unreconciled (default) · Unreconciled + last 30 days (everything not reconciled, however old, plus all recent activity) · Flagged · Uncleared · Last 30 days · Last 12 months · This year · Last year · Upcoming.
 
 **Search** (toolbar field): matches memo, payee, number, category, amount or the bank's original description. It always searches the whole account, whatever view is selected. Click in the field and choose **All Accounts** under it to search every account instead (open and closed). The results show each match's account, and double-clicking one opens it in its register. The choice is remembered. **Find Transactions** (⇧⌘F) does the same with extra filters (memo only, period).
 

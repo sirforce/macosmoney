@@ -87,6 +87,85 @@ final class TaxPrepTests: XCTestCase {
         XCTAssertFalse(rule.isEnabled)
     }
 
+    func testUnreconciledAndRecentRegisterView() throws {
+        let account = Account(name: "Checking", kind: .creditCard)
+        ctx.insert(account)
+        let today = Day.date(year: 2026, month: 12, day: 23)
+        for (days, cents, status) in [(-200, 1, ClearedStatus.cleared), (-200, 2, .reconciled), (-31, 3, .reconciled), (-30, 4, .reconciled),
+                                      (0, 5, .uncleared), (5, 6, .uncleared), (5, 7, .reconciled)] {
+            let e = Entry(account: account, date: Day.adding(.day, days, to: today), amountCents: cents)
+            ctx.insert(e)
+            e.status = status
+        }
+        try ctx.save()
+        let index = LedgerIndex()
+        index.rebuild(ctx)
+        XCTAssertEqual(index.rows.filter { RegisterFilter.unreconciledOrLast30.includes($0, today: today) }.map(\.amount).sorted(), [1, 4, 5, 6])
+    }
+
+    func testVehicleActivityListsCostsTripsAndWhatHasNoVehicle() throws {
+        let biz = Business(name: "Studio")
+        ctx.insert(biz)
+        let van = Vehicle(name: "Van")
+        ctx.insert(van)
+        van.business = biz
+        van.usesStandardRate = false
+        van.placedInService = Day.date(year: 2026, month: 2, day: 1)
+        let card = Account(name: "Card", kind: .creditCard)
+        ctx.insert(card)
+        func charge(_ year: Int, _ month: Int, _ cents: Int, _ configure: (Entry) -> Void) -> Entry {
+            let e = Entry(account: card, date: Day.date(year: year, month: month, day: 5), amountCents: cents)
+            ctx.insert(e)
+            configure(e)
+            return e
+        }
+        let fuel = charge(2026, 3, -50_00) { $0.vehicle = van; $0.vehicleExpense = .fuel }
+        _ = charge(2026, 4, 10_00) { $0.vehicle = van; $0.vehicleExpense = .fuel }                    // refund
+        _ = charge(2026, 1, -20_00) { $0.vehicle = van; $0.vehicleExpense = .repairs }                // before in service
+        _ = charge(2026, 5, -30_00) { $0.vehicle = van; $0.vehicleExpense = .fuel; $0.isPersonal = true }
+        _ = charge(2025, 5, -99_00) { $0.vehicle = van; $0.vehicleExpense = .tires }                  // another year
+        let loose = charge(2026, 6, -45_15) { $0.business = biz; $0.taxLine = .carTruck }
+        let trip = MileageEntry(date: Day.date(year: 2026, month: 3, day: 9), tenthMiles: 123, kind: .business, purpose: "Client, downtown")
+        ctx.insert(trip)
+        trip.vehicle = van
+        try ctx.save()
+
+        let y2026 = Day.date(year: 2026, month: 1, day: 1)...Day.date(year: 2026, month: 12, day: 31)
+        func activity() -> VehicleActivity { VehicleActivity(vehicle: van, range: y2026, context: ctx) }
+        var a = activity()
+        XCTAssertEqual(a.rows(.everything).count, 5)
+        XCTAssertEqual(a.rows(.costs).map(\.cents), [30_00, -10_00, 50_00, 20_00])
+        XCTAssertEqual(a.countedCents, 60_00)
+        XCTAssertEqual(a.countedCents, ScheduleCReport(business: biz, range: y2026, context: ctx).vehicles.first?.totalExpenseCents, "agrees with Schedule C")
+        XCTAssertEqual(a.uncounted.map(\.note), ["Not counted: marked personal"])
+        XCTAssertEqual(a.costs.last?.note, "Check: before it was placed in service")
+        XCTAssertEqual(a.unassigned.map(\.cents), [45_15])
+        let csv = VehicleActivity.csv(a.rows(.everything), vehicle: van.name)
+        XCTAssertEqual(csv.split(separator: "\n").count, 6)
+        XCTAssertTrue(csv.contains("Business trip,\"Client, downtown\",,,,,12.3,,"), csv)
+
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        VehicleActivity.assign([loose], to: van, as: .parkingTolls, in: ctx, undoManager: undo)
+        undo.endUndoGrouping()
+        a = activity()
+        XCTAssertTrue(a.unassigned.isEmpty)
+        XCTAssertEqual(a.countedCents, 105_15)
+        undo.undo()
+        XCTAssertNil(loose.vehicle)
+        XCTAssertEqual(activity().unassignedCents, 45_15)
+
+        XCTAssertNil(fuel.business)
+        VehicleActivity.unassign([fuel], in: ctx, undoManager: nil)
+        XCTAssertNil(fuel.vehicle)
+        XCTAssertNil(fuel.vehicleExpense)
+        XCTAssertEqual(fuel.business?.uuid, biz.uuid, "it had its business only through the vehicle")
+
+        van.usesStandardRate = true
+        XCTAssertEqual(activity().countedCents, 0, "the mileage rate covers fuel and repairs")
+    }
+
     func testAssetsFromPurchases() throws {
         let biz = Business(name: "Studio")
         ctx.insert(biz)

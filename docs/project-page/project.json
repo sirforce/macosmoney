@@ -10,7 +10,7 @@
     "Everything stays on the Mac. Financial data never leaves your computer (the only optional network check is Sparkle checking GitHub for updates), the data is a standard SQLite file, and backups are verified, labeled per Mac, and can be encrypted."
   ],
   "status": "Pre-release",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "updated": "2026-12-22",
   "started": "2026-10",
   "platform": "macOS 26 (Tahoe) or later",
@@ -39,11 +39,11 @@
   "stats": [
     {
       "label": "Swift in the app",
-      "value": "about 21,800 lines"
+      "value": "about 22,100 lines"
     },
     {
       "label": "Unit tests",
-      "value": "117"
+      "value": "119"
     },
     {
       "label": "Data models",
@@ -459,8 +459,8 @@
       "id": "vehicles-and-mileage",
       "file": "docs/screenshots/vehicles-and-mileage.png",
       "title": "Vehicles & Mileage",
-      "caption": "A trip log per vehicle, with the standard mileage rate or actual expenses.",
-      "alt": "Vehicle mileage log listing business trips with miles and purpose",
+      "caption": "A vehicle's costs and trips in one list, with the standard mileage rate or actual expenses.",
+      "alt": "One list of a vehicle's parking costs and business trips, with miles, amounts and totals",
       "group": "Business and Schedule C",
       "width": 1920,
       "height": 1200

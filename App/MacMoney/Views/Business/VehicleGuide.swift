@@ -60,6 +60,10 @@ struct VehicleGuide: View {
                         "With actual expenses, include personal and commuting miles, or the year's odometer total, so the business share is right.",
                         "Home to your regular workplace is commuting, which is never deductible.",
                     ])
+                    section("Check it", [
+                        "**Everything** lists the vehicle's transactions and trips together. Right-click a cost to change its type or remove it.",
+                        "**No Vehicle** lists car and truck expenses that still need one.",
+                    ])
                     Text("This is general help, not tax advice. Your accountant has the final say.").font(.callout).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
