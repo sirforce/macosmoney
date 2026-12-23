@@ -6,6 +6,24 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.19.0</title>
+      <pubDate>Wed, 23 Dec 2026 16:58:26 GMT</pubDate>
+      <sparkle:version>54</sparkle:version>
+      <sparkle:shortVersionString>0.19.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Home Office:</b> Each business has a new <b>Home Office</b> tab. Enter the square feet of your home and of each space used only for the business, and choose the tag you use for the home's bills. MacMoney compares the simplified method with the regular method (Form 8829), including the profit limit and amounts carried forward. The method you choose goes on Schedule C line 30.</li>
+<li><b>Part of a Garage:</b> Using half the garage? Enter that area and the size of the whole garage, and the business share is figured fairly.</li>
+<li><b>For Your Accountant:</b> The Accountant Package now includes a home office worksheet with both methods and every bill. <b>About Home Office</b> explains what counts and what to leave out.</li>
+<li><b>Schedule C Totals Match the Form:</b> Line 28 no longer includes the home office, and lines 29 and 30 are shown. Net profit is the same.</li>
+<li><b>Business Tabs Stay Visible:</b> The tabs moved from the toolbar into the page. In a narrow window they become a menu.</li>
+<li><b>Amounts No Longer Covered:</b> After making a window narrower, a scroll bar could cover the amounts in <b>Assets</b> and <b>Vehicles &amp; Mileage</b>.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.19.0/MacMoney-0.19.0.dmg" length="18257033" type="application/octet-stream" sparkle:edSignature="7JWL7Gr8uy6fZIrDLJc2cEuB+5pPTHec7ALCjHnqfZH9Yd8aquzqYMP2Y6oESNhnXb5hAGS1zXSYuy0RmRjWAw=="/>
+    </item>
+    <item>
       <title>MacMoney 0.18.1</title>
       <pubDate>Wed, 23 Dec 2026 13:33:24 GMT</pubDate>
       <sparkle:version>52</sparkle:version>
