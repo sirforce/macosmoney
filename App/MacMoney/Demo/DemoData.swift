@@ -956,7 +956,7 @@ final class DemoBuilder {
     /// The studio's depreciation schedule, as an accountant would hand it over.
     private func makeAssets() {
         let thisYear = Day.year(of: today)
-        func asset(_ name: String, _ date: Date, cost: Int, method: String, prior: Int = 0, amounts: [Int: Int], notes: String = "") {
+        func asset(_ name: String, _ date: Date, cost: Int, method: String, prior: Int = 0, amounts: [Int: Int], notes: String = "", from vendor: String? = nil) {
             let a = Asset(name: name)
             ctx.insert(a)
             a.businessUUID = studio.uuid
@@ -967,6 +967,9 @@ final class DemoBuilder {
             a.yearAmounts = amounts.filter { $0.key <= thisYear }
             a.notes = notes
             a.created = date
+            if let vendor, let bought = pendingPurchases.first(where: { $0.purchase.vendor == vendor })?.purchase {
+                a.sources = Set((bought.items ?? []).map(\.uuid))
+            }
         }
         asset("Office furniture: desk, shelving, flat files", Day.date(year: firstYear - 2, month: 3, day: 18), cost: 4_280_00,
               method: "7-yr MACRS, half-year", prior: 1_660_21,
@@ -978,7 +981,7 @@ final class DemoBuilder {
               method: "5-yr MACRS, half-year", amounts: [firstYear + 2: 379_00, firstYear + 3: 606_40, firstYear + 4: 363_84])
         asset("Camera body and 35mm lens", Day.date(year: thisYear - 1, month: 10, day: 14), cost: 2_931_18,
               method: "5-yr MACRS, half-year", amounts: [thisYear - 1: 586_24, thisYear: 937_98],
-              notes: "From the Keystone Camera & Video purchase.")
+              notes: "From the Keystone Camera & Video purchase.", from: "Keystone Camera & Video")
     }
 
     // MARK: - Bills and deposits

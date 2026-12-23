@@ -91,11 +91,32 @@ Equipment, computers and furniture are usually deducted over several years rathe
 - The list shows cost, the selected year's amount (an asterisk marks an estimate), the total depreciated and what remains. An asset depreciated beyond its cost is shown in red. Click a heading to sort, or use the filter and search to narrow the list; the totals at the top always cover the whole business.
 - When an asset is sold or scrapped, tick **Sold, scrapped or no longer used** and set the date. Its past depreciation stays on the years it was claimed.
 
-**MacMoney doesn't calculate depreciation.** The method, Section 179 and bonus depreciation are tax decisions, so the numbers here should be the ones your accountant filed. The most recent depreciation schedule (the worksheet that goes with Form 4562) is all you need to get started: it lists every asset with its cost, date, prior depreciation and current-year amount.
+**MacMoney only estimates the first year** of something you've just bought. The method, Section 179 and bonus depreciation are tax decisions, so the numbers here should be the ones your accountant filed. The most recent depreciation schedule (the worksheet that goes with Form 4562) is all you need to get started: it lists every asset with its cost, date, prior depreciation and current-year amount.
 
 A year's depreciation counts in a report that includes that year's December 31. A tax-year report always does; a custom range that stops mid-year doesn't include that year's depreciation yet.
 
-Purchases marked **Equipment / asset purchase** are still tracked as before and stay out of your expenses. Add the asset here so its depreciation is counted.
+### Creating an asset from a purchase
+
+Purchases marked **Equipment / asset purchase** stay out of your expenses, so nothing is deducted for them until they're in Assets. The **Schedule C** and **Assets** tabs and the Pre-Flight Audit list any that aren't.
+
+1. Click **Create Assets…** there. Or right-click one or more transactions, in a register or Tag Transactions, and choose **Create Asset…**.
+2. Tick every payment for the item. A deposit and its balance make one asset; two different items are two assets.
+3. Check the description, and set **Placed in service** to the day it was ready to use, which can be later than the day you paid.
+4. Choose an estimate for the first year, or **Enter it later**:
+
+| Choice | First-year amount | Typically for |
+|---|---|---|
+| 7-year MACRS | 14.29% of cost | Most equipment and furniture |
+| 5-year MACRS | 20% of cost | Computers and equipment used with them |
+| Section 179 | Full cost | Elected on the return, limited by business income |
+
+The rates are the half-year ones in [IRS Publication 946](https://www.irs.gov/publications/p946). MacMoney warns you when more than 40% of the year's cost was placed in service after September, because mid-quarter rates may apply instead. The amount is marked as an estimate. Replace it with your accountant's figure, and enter later years from their schedule.
+
+- **Already in the list?** If an asset has the same cost and a date close to the purchase, MacMoney says **Looks like** and doesn't report it as missing. Click **Link** to confirm. For anything else, choose the asset under **Asset** instead of **New asset**.
+- **Another payment for an asset you have:** choose the asset and turn on **Add to its cost**.
+- **Not equipment yet?** A transaction on another line moves to Equipment / asset purchase, so its cost isn't deducted twice. If it was assigned to a vehicle, that is cleared.
+- **Items of $2,500 or less** can often be deducted in full as an expense if your return makes the de minimis election. Ask your accountant before listing them as assets.
+- Select an asset to see the purchases it's linked to, or to unlink one. If you delete the asset, its purchases show as not in Assets again.
 
 ## Reports
 

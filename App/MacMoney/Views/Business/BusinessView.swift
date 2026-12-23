@@ -189,6 +189,7 @@ struct ScheduleCView: View {
     @State private var exporting = false
     @State private var showAccountantPackage = false
     @State private var showZero = false
+    @State private var assetRequest: AssetRequest?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -228,6 +229,7 @@ struct ScheduleCView: View {
             )
             audit = TaxPrepAudit.run(range: range, business: business, context: context)
         }
+        .sheet(item: $assetRequest) { CreateAssetSheet(request: $0) }
         .sheet(isPresented: $showAccountantPackage) {
             AccountantPackageSheet(
                 businesses: [business],
@@ -319,6 +321,7 @@ struct ScheduleCView: View {
             let tracked = [TaxLine.capitalPurchase, .notDeductible].filter { r.lines[$0] != nil }
             if !tracked.isEmpty {
                 Section("Tracked, not deducted") {
+                    if !r.missingAssets.isEmpty { MissingAssetsBanner(missing: r.missingAssets) { createAsset(r, r.missingAssets.first) } }
                     ForEach(tracked) { lineRow(r, $0) }
                 }
             }
@@ -348,7 +351,7 @@ struct ScheduleCView: View {
             if line == .carTruck, !r.vehicles.isEmpty {
                 Text("Includes vehicle worksheet amounts (see Part IV)").font(.caption).foregroundStyle(.secondary)
             }
-            itemList(total?.items ?? [])
+            if line == .capitalPurchase { equipmentList(r) } else { itemList(total?.items ?? []) }
         } label: {
             HStack {
                 Text(line.label)
@@ -359,6 +362,31 @@ struct ScheduleCView: View {
             }
         }
         .disabled((total?.items.isEmpty ?? true) && line != .carTruck && !(line == .depreciation && !r.assets.isEmpty))
+    }
+
+    private func createAsset(_ r: ScheduleCReport, _ p: AssetPurchase?) {
+        assetRequest = AssetRequest(business: business, purchases: r.equipment, selected: Set([p?.id].compactMap { $0 }))
+    }
+
+    private func equipmentList(_ r: ScheduleCReport) -> some View {
+        ForEach(r.equipment) { p in
+            HStack(spacing: 10) {
+                Text(Day.string(p.date)).monospacedDigit().frame(width: 76, alignment: .leading)
+                Text(p.payee).frame(width: 160, alignment: .leading).lineLimit(1)
+                Text(p.detail).foregroundStyle(.secondary).lineLimit(1)
+                Spacer()
+                switch r.equipmentStatus[p.id] ?? .missing {
+                case .linked(let a): Label(a.name, systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary).lineLimit(1).help("In Assets")
+                case .looksLike(let a):
+                    Button("Looks like \(a.name)…") { createAsset(r, nil) }.buttonStyle(.link).lineLimit(1)
+                        .help("An asset with this cost is already in the list. Link them so MacMoney knows.")
+                case .missing:
+                    if p.cents > 0 { Button("Create Asset…") { createAsset(r, p) }.buttonStyle(.link) }
+                }
+                Text(Cents.string(p.cents)).monospacedDigit().frame(width: 100, alignment: .trailing)
+            }
+            .font(.callout)
+        }
     }
 
     private func totalRow(_ title: String, _ cents: Int, bold: Bool = false) -> some View {

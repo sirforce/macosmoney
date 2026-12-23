@@ -78,6 +78,7 @@ struct RegisterView: View {
     @State private var settingBalance = false
     @State private var itemizing: PurchaseEditRequest?
     @State private var newTagEntryIDs: Set<PersistentIdentifier>?
+    @State private var assetRequest: AssetRequest?
     @State private var showQuickTag = false
     @State private var showQuickBusiness = false
     @State private var exporting = false
@@ -275,6 +276,7 @@ struct RegisterView: View {
         .sheet(isPresented: $balancing) { BalanceAccountView(account: account) }
         .sheet(isPresented: $settingBalance) { SetBalanceView(account: account) }
         .sheet(item: $itemizing) { PurchaseEditor(request: $0) }
+        .sheet(item: $assetRequest) { CreateAssetSheet(request: $0) }
         .sheet(isPresented: Binding(get: { newTagEntryIDs != nil }, set: { if !$0 { newTagEntryIDs = nil } })) {
             let targetIDs = newTagEntryIDs ?? []
             NewTagSheet(
@@ -772,6 +774,10 @@ struct RegisterView: View {
                 bulkChange(ids, "Set Business %") { $0.businessPercent = p }
             }
         }))
+        let owners = Set(entries.map { $0.effectiveBusiness?.uuid })
+        if owners.count == 1, let owner = entries.first?.effectiveBusiness {
+            items.append(CreateAssetSheet.menuItem(entries, business: owner, in: context) { assetRequest = $0 })
+        }
         items.append(TagMenuBuilder.submenu(
             allTags: allTags,
             currentSets: entries.map(\.tags),

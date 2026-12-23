@@ -30,6 +30,7 @@ struct TagTransactionsView: View {
     @State private var selection = Set<PersistentIdentifier>()
     @State private var showQuickTag = false
     @State private var showGuide = false
+    @State private var assetRequest: AssetRequest?
     @State private var newTagSelectionIDs: Set<PersistentIdentifier>?
 
     private var sortedTags: [Tag] { TagStore.sorted(allTags) }
@@ -44,6 +45,7 @@ struct TagTransactionsView: View {
                       defaultSort: ("Date", false),
                       menu: { menu(for: $0) })
         }
+        .sheet(item: $assetRequest) { CreateAssetSheet(request: $0) }
         .sheet(isPresented: Binding(get: { newTagSelectionIDs != nil }, set: { if !$0 { newTagSelectionIDs = nil } })) {
             let ids = newTagSelectionIDs ?? []
             NewTagSheet(
@@ -144,6 +146,8 @@ struct TagTransactionsView: View {
         return [
             .button("Tag as \(business.name)") { apply(to: ids) { $0.business = business; $0.isPersonal = false } },
             .button("Personal") { apply(to: ids) { $0.business = nil; $0.isPersonal = true } },
+            .separator,
+            CreateAssetSheet.menuItem(entries, business: business, in: context) { assetRequest = $0 },
             .separator,
             TagMenuBuilder.submenu(
                 allTags: allTags,

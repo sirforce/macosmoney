@@ -1,5 +1,7 @@
 # Importing Assets and Depreciation
 
+Bought something new and already have the transaction in MacMoney? [Create an asset from the purchase](schedule-c.md#creating-an-asset-from-a-purchase) instead.
+
 A business that already has equipment on a depreciation schedule can bring that history into its **Assets** tab from a CSV file. This is usually done once. A new business with no history doesn't need it: add assets as you buy them.
 
 MacMoney records depreciation; it doesn't calculate it. The amounts should be the ones on the return you filed. This page isn't tax advice.

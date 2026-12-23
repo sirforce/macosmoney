@@ -14,6 +14,8 @@ import SwiftData
 struct ScheduleCReport {
     struct Item: Identifiable {
         let id: PersistentIdentifier
+        /// The transaction's or purchase item's own uuid.
+        let uuid: UUID
         let date: Date
         let account: String
         let payee: String
@@ -99,6 +101,13 @@ struct ScheduleCReport {
         let cents: Int
     }
     var assets: [AssetLine] = []
+    /// Equipment purchases in the period, and whether each is in the asset list.
+    var equipment: [AssetPurchase] = []
+    var equipmentStatus: [UUID: AssetPurchase.Status] = [:]
+    /// Equipment with no asset, so nothing is deducted for it.
+    var missingAssets: [AssetPurchase] {
+        equipment.filter { p in if case .missing = equipmentStatus[p.id], p.cents > 0 { true } else { false } }
+    }
     var assetDepreciationCents: Int { assets.reduce(0) { $0 + $1.cents } }
     /// Business transactions or purchase items with no Schedule C line yet.
     var needsLine: [Item] = []
@@ -215,7 +224,7 @@ struct ScheduleCReport {
             let tagNames = TagCodec.sortedNames(for: effectiveTags, lookup: tagLookup)
 
             func item(_ cents: Int) -> Item {
-                Item(id: e.persistentModelID, date: e.date, account: root.account?.name ?? "", payee: root.payee?.name ?? "",
+                Item(id: e.persistentModelID, uuid: e.uuid, date: e.date, account: root.account?.name ?? "", payee: root.payee?.name ?? "",
                      category: e.category?.fullName ?? "", memo: e.memo ?? root.memo ?? "", cents: cents, percent: pct,
                      vehicle: e.vehicle?.name, tags: tagNames, receiptFiles: [], isPurchaseItem: false, purchaseUUID: nil)
             }
@@ -256,7 +265,7 @@ struct ScheduleCReport {
                 let memoParts = [pi.purpose, pi.notes].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
                 let receiptNames = (pi.files ?? []).map(\.name).sorted()
                 let reportItem = Item(
-                    id: pi.persistentModelID, date: effectiveDate, account: accountLabel,
+                    id: pi.persistentModelID, uuid: pi.uuid, date: effectiveDate, account: accountLabel,
                     payee: p.vendor, category: pi.shortName, memo: memoParts.joined(separator: " · "),
                     cents: portion, percent: pct, vehicle: nil, tags: tagNames, receiptFiles: receiptNames,
                     isPurchaseItem: true, purchaseUUID: p.uuid)
@@ -271,6 +280,13 @@ struct ScheduleCReport {
 
         for line in lines.keys {
             lines[line]?.items.sort { $0.date < $1.date }
+        }
+        equipment = (lines[.capitalPurchase]?.items ?? []).map {
+            AssetPurchase(id: $0.uuid, model: $0.id, isPurchaseItem: $0.isPurchaseItem, date: $0.date, payee: $0.payee,
+                          detail: $0.isPurchaseItem ? $0.category : $0.memo, cents: $0.cents, isEquipment: true)
+        }
+        if !equipment.isEmpty {
+            equipmentStatus = AssetPurchase.statuses(equipment, assets: Asset.all(for: business, in: context))
         }
         self.vehicles = vehicles.values.sorted { $0.name < $1.name }
         if !tagFilter.isActive {

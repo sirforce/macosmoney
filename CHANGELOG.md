@@ -2,6 +2,16 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.17.0] - 2026-12-22
+
+### Added
+- **Create an asset from purchases (`CreateAssetSheet.swift`, `AssetPurchases.swift`):** from **Schedule C**, **Assets**, or by right-clicking transactions in a register or Tag Transactions. Several payments can make one asset, and purchases can be linked to one already in the list (`Asset.sourceUUIDs`). Costs on an expense line move to Equipment / asset purchase, so they aren't deducted twice.
+- **First-year estimates:** 5-year or 7-year MACRS (half-year) or Section 179, marked as an estimate, with a note when mid-quarter rates may apply.
+- **Missing asset reminders** on **Schedule C**, **Assets** and in the **Pre-Flight Audit**. A listed asset with the same cost and a date close to the purchase counts as a likely match.
+
+### Fixed
+- The **Remaining** column in **Assets** is no longer cut off in smaller windows.
+
 ## [0.16.0] - 2026-12-22
 
 ### Added

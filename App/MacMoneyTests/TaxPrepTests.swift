@@ -87,6 +87,94 @@ final class TaxPrepTests: XCTestCase {
         XCTAssertFalse(rule.isEnabled)
     }
 
+    func testAssetsFromPurchases() throws {
+        let biz = Business(name: "Studio")
+        ctx.insert(biz)
+        let card = Account(name: "Card", kind: .creditCard)
+        ctx.insert(card)
+        card.business = biz
+        func buy(_ month: Int, _ cents: Int, _ line: TaxLine) -> Entry {
+            let e = Entry(account: card, date: Day.date(year: 2026, month: month, day: 2), amountCents: -cents)
+            ctx.insert(e)
+            e.taxLine = line
+            return e
+        }
+        let deposit = buy(9, 1_000_00, .capitalPurchase), balance = buy(10, 5_000_00, .capitalPurchase)
+        let listed = buy(3, 700_49, .capitalPurchase), other = buy(4, 700_49, .capitalPurchase)
+        let supplies = buy(2, 3_000_00, .supplies)
+        supplies.businessPercent = 50
+        // Already on the accountant's list, in whole dollars.
+        let imported = Asset(name: "Microphones")
+        ctx.insert(imported)
+        imported.businessUUID = biz.uuid
+        imported.placedInService = Day.date(year: 2026, month: 3, day: 5)
+        imported.costCents = 700_00
+        try ctx.save()
+
+        let y2026 = Day.date(year: 2026, month: 1, day: 1)...Day.date(year: 2026, month: 12, day: 31)
+        func report() -> ScheduleCReport { ScheduleCReport(business: biz, range: y2026, context: ctx) }
+        XCTAssertEqual(Set(report().missingAssets.map(\.id)), [deposit.uuid, balance.uuid, other.uuid], "one asset accounts for only one purchase")
+        func finding() -> TaxPrepAudit.AuditFinding? {
+            TaxPrepAudit.run(range: y2026, context: ctx).findings.first { $0.title == "Equipment purchases not in Assets" }
+        }
+        XCTAssertEqual(finding()?.count, 3)
+        XCTAssertEqual(finding()?.totalCents, 6_700_49)
+
+        // A deposit and balance make one asset.
+        let horn = Asset(name: "Saxophone")
+        horn.businessUUID = biz.uuid
+        ctx.insert(horn)
+        AssetPurchase.link(AssetPurchase.from([deposit, balance], business: biz, in: ctx), to: horn, business: biz, addingCost: true, in: ctx)
+        XCTAssertEqual(horn.costCents, 6_000_00)
+        XCTAssertEqual(horn.sources, [deposit.uuid, balance.uuid])
+        XCTAssertEqual(report().missingAssets.map(\.id), [other.uuid])
+
+        // Linking to one that's listed leaves its cost alone.
+        AssetPurchase.link(AssetPurchase.from([listed], business: biz, in: ctx), to: imported, business: biz, addingCost: false, in: ctx)
+        XCTAssertEqual(imported.costCents, 700_00)
+
+        // An expense that becomes an asset leaves its expense line, and only the business share counts.
+        XCTAssertEqual(report().cents(.supplies), 1_500_00)
+        let offered = AssetPurchase.from([supplies], business: biz, in: ctx)
+        XCTAssertEqual(offered.map(\.cents), [1_500_00])
+        XCTAssertEqual(offered.map(\.isEquipment), [false])
+        let desk = Asset(name: "Desk")
+        desk.businessUUID = biz.uuid
+        ctx.insert(desk)
+        AssetPurchase.link(offered, to: desk, business: biz, addingCost: true, in: ctx)
+        XCTAssertEqual(report().cents(.supplies), 0)
+        XCTAssertEqual(desk.costCents, 1_500_00)
+
+        // Deleting the asset brings the purchase back to the list.
+        ctx.delete(desk)
+        try ctx.save()
+        XCTAssertEqual(Set(report().missingAssets.map(\.id)), [other.uuid, supplies.uuid])
+
+        // Personal transactions and other businesses' aren't offered.
+        let personal = buy(5, 100_00, .capitalPurchase)
+        personal.isPersonal = true
+        XCTAssertTrue(AssetPurchase.from([personal], business: biz, in: ctx).isEmpty)
+        let elsewhere = Business(name: "Other")
+        ctx.insert(elsewhere)
+        XCTAssertTrue(AssetPurchase.from([deposit], business: elsewhere, in: ctx).isEmpty)
+    }
+
+    func testFirstYearEstimates() {
+        XCTAssertEqual(FirstYearDepreciation.sevenYear.cents(cost: 10_000_00), 1_429_00)
+        XCTAssertEqual(FirstYearDepreciation.fiveYear.cents(cost: 10_000_00), 2_000_00)
+        XCTAssertEqual(FirstYearDepreciation.section179.cents(cost: 10_000_00), 10_000_00)
+        XCTAssertNil(FirstYearDepreciation.later.cents(cost: 10_000_00))
+        let spring = Asset(name: "A")
+        spring.placedInService = Day.date(year: 2026, month: 2, day: 1)
+        spring.costCents = 6_000_00
+        let fall = Day.date(year: 2026, month: 10, day: 1)
+        XCTAssertFalse(FirstYearDepreciation.isMidQuarter(assets: [spring], adding: 4_000_00, placed: fall), "exactly 40% isn't over")
+        XCTAssertTrue(FirstYearDepreciation.isMidQuarter(assets: [spring], adding: 4_001_00, placed: fall))
+        XCTAssertFalse(FirstYearDepreciation.isMidQuarter(assets: [spring], adding: 9_000_00, placed: Day.date(year: 2026, month: 9, day: 30)))
+        spring.method = "Section 179"
+        XCTAssertTrue(FirstYearDepreciation.isMidQuarter(assets: [spring], adding: 100_00, placed: fall), "Section 179 cost doesn't count")
+    }
+
     func testVehicleReminders() {
         func says(_ standard: Bool, _ miles: Int, _ costs: [VehicleExpense: Int]) -> Bool {
             Vehicle.reminder(usesStandardRate: standard, businessTenths: miles, costs: costs) != nil

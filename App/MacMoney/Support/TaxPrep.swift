@@ -70,6 +70,27 @@ struct TaxPrepAudit {
     var totalUnreviewed: Int { accounts.reduce(0) { $0 + $1.unreviewed } }
     var isClean: Bool { problemCount == 0 && warningCount == 0 }
 
+    /// Equipment purchases that aren't in the asset list, so nothing is deducted for them.
+    @MainActor
+    private static func equipmentFindings(range: ClosedRange<Date>, businesses: [Business], context: ModelContext) -> [AuditFinding] {
+        var examples: [AuditFinding.Example] = []
+        for biz in businesses {
+            for p in ScheduleCReport(business: biz, range: range, context: context).missingAssets {
+                let entry = p.isPurchaseItem ? nil : context.model(for: p.model) as? Entry
+                let root = entry?.splitParent ?? entry
+                let item = p.isPurchaseItem ? context.model(for: p.model) as? PurchaseItem : nil
+                examples.append(.init(date: p.date, title: p.payee.nilIfBlank ?? p.title, detail: [biz.name, p.detail].filter { !$0.isEmpty }.joined(separator: " · "),
+                                      cents: p.cents, entryID: root?.persistentModelID, accountID: root?.account?.persistentModelID,
+                                      purchaseUUID: item?.purchase?.uuid))
+            }
+        }
+        guard !examples.isEmpty else { return [] }
+        return [AuditFinding(
+            severity: .warning, title: "Equipment purchases not in Assets",
+            detail: "Nothing is deducted for these yet. On the business's Schedule C or Assets tab, click Create Assets… and ask your accountant how to depreciate them.",
+            count: examples.count, totalCents: examples.reduce(0) { $0 + $1.cents }, examples: examples)]
+    }
+
     /// Vehicles whose miles and costs don't add up to the deduction they look like.
     @MainActor
     private static func vehicleFindings(range: ClosedRange<Date>, businesses: [Business]) -> [AuditFinding] {
@@ -461,6 +482,7 @@ struct TaxPrepAudit {
         let assetBusinesses = business.map { [$0] } ?? ((try? context.fetch(FetchDescriptor<Business>())) ?? [])
         audit.findings += assetFindings(range: range, businesses: assetBusinesses, context: context)
         audit.findings += vehicleFindings(range: range, businesses: assetBusinesses)
+        audit.findings += equipmentFindings(range: range, businesses: assetBusinesses, context: context)
 
         audit.findings.sort { $0.severity > $1.severity }
         audit.matrix = matrixAccum.map { k, v in

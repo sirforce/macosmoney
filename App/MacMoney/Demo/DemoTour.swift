@@ -77,6 +77,8 @@ enum DemoTour {
         DemoScene(name: "assets", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "business.lastYear": "1"]),
         DemoScene(name: "assets-filtered", business: "Juniper Lane Studio",
                   presets: ["business.tab": "Assets", "business.lastYear": "1", "assets.show": "In Use", "assets.search": "macrs camera"]),
+        DemoScene(name: "create-asset", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "assets.create": "sheet"]),
+        DemoScene(name: "assets-missing", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "assets.create": "banner"]),
         DemoScene(name: "asset-import", business: "Juniper Lane Studio", presets: ["business.tab": "Assets", "assets.import": "1"]),
         DemoScene(name: "tax-line-setup", business: "Juniper Lane Studio", presets: ["business.tab": "Tax Line Setup"]),
         DemoScene(name: "all-businesses", page: "allBusinesses", presets: ["business.lastYear": "1"]),
@@ -87,6 +89,15 @@ enum DemoTour {
         DemoScene(name: "backups", account: "Joint Checking", sheet: "backups"),
         DemoScene(name: "check-data-file", account: "Joint Checking", sheet: "dataCheck"),
     ]
+
+    /// Invented equipment purchases for the Create Asset picture. They aren't in the sample accounts.
+    static func samplePurchases(model: PersistentIdentifier) -> [AssetPurchase] {
+        [(48, "Halden Press Works", "Etching press, deposit", 800_00), (20, "Halden Press Works", "Etching press, balance", 3_150_00),
+         (12, "Northlight Audio", "Field recorder", 1_249_00)].map { days, payee, detail, cents in
+            AssetPurchase(id: UUID(), model: model, isPurchaseItem: false, date: Day.adding(.day, -days, to: Day.today),
+                          payee: payee, detail: detail, cents: cents, isEquipment: true)
+        }
+    }
 
     /// An invented MileIQ report, laid out like the real one.
     static let mileIQSample = """

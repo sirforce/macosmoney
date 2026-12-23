@@ -4,7 +4,8 @@ import SwiftData
 /// Something a business owns and depreciates over several years: a computer, a camera, furniture.
 ///
 /// MacMoney keeps the list and each year's depreciation as your accountant worked it out (from the
-/// depreciation schedule that goes with Form 4562). It does not calculate depreciation: the method,
+/// depreciation schedule that goes with Form 4562). Apart from a first-year estimate for something
+/// newly bought (`FirstYearDepreciation`), it does not calculate depreciation: the method,
 /// Section 179 and bonus choices are tax decisions, and the figures here should match what was filed.
 /// Each year's amount goes on Schedule C line 13. App-only data: Money re-imports never touch it.
 @Model
@@ -29,9 +30,16 @@ final class Asset {
     var notes: String = ""
     /// The purchase item it came from, if it was made from one.
     var purchaseItemUUID: UUID?
+    /// The transactions and purchase items it was made from or linked to, by uuid (`TagCodec` format).
+    var sourceUUIDs: String?
     var created: Date = Date()
 
     init(name: String) { self.name = name }
+
+    var sources: Set<UUID> {
+        get { TagCodec.decode(sourceUUIDs) }
+        set { sourceUUIDs = TagCodec.encode(newValue) }
+    }
 
     var yearAmounts: [Int: Int] {
         get { (try? JSONDecoder().decode([Int: Int].self, from: Data(yearAmountsJSON.utf8))) ?? [:] }

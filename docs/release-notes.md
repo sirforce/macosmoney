@@ -2,6 +2,14 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.17.0
+
+- **Create Assets from Purchases:** Bought equipment for the business? Click **Create Assets…** on **Schedule C** or **Assets**, or right-click transactions and choose **Create Asset…**. MacMoney fills in the name, date and cost. Several payments, such as a deposit and its balance, can make one asset, and you can link a purchase to an asset that's already in your list.
+- **Missing Asset Reminders:** **Schedule C**, **Assets** and the **Pre-Flight Audit** now list equipment purchases that aren't in Assets yet, so their depreciation isn't forgotten.
+- **First-Year Estimates:** Choose 7-year, 5-year or Section 179 to estimate a new asset's first year on line 13. It's marked as an estimate until you enter the amount your accountant filed.
+- **Not Deducted Twice:** When a purchase on an expense line becomes an asset, it moves off that line.
+- **Assets Layout Fix:** The **Remaining** column is no longer cut off in smaller windows.
+
 ## 0.16.0
 
 - **Payee Rules for Vehicles:** A payee rule can now assign a vehicle and type of cost, so your van's insurance company, for example, is always filed as the van's insurance. Choose the business in **Tax Prep ▸ Payee Rules**, then **Vehicle** and **Type of cost**. Rules never change choices you've made, and skip costs from before the vehicle was in service.

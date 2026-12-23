@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// depreciation schedule. The year's amounts go on Schedule C line 13.
 struct AssetsView: View {
     @Environment(\.modelContext) private var context
+    @Environment(LedgerIndex.self) private var index
     let business: Business
     @Query private var allAssets: [Asset]
     @State private var selection: Set<PersistentIdentifier> = []
@@ -19,6 +20,9 @@ struct AssetsView: View {
     @State private var savingTemplate = false
     @State private var plan: PlanBox?
     @State private var message: String?
+    @State private var equipment: [AssetPurchase] = []
+    @State private var missing: [AssetPurchase] = []
+    @State private var assetRequest: AssetRequest?
 
     private struct PlanBox: Identifiable {
         let id = UUID()
@@ -58,6 +62,10 @@ struct AssetsView: View {
             VStack(spacing: 0) {
                 controls
                 summary(rows)
+                if !missing.isEmpty {
+                    MissingAssetsBanner(missing: missing) { createAssets() }
+                        .font(.callout).padding(.horizontal, 12).padding(.bottom, 12)
+                }
                 Divider()
                 if assets.isEmpty {
                     ContentUnavailableView {
@@ -80,7 +88,7 @@ struct AssetsView: View {
                         }
                 }
                 Divider()
-                Text("Enter each year's amount from your accountant's depreciation schedule. MacMoney doesn't calculate depreciation.")
+                Text("Enter each year's amount from your accountant's depreciation schedule. MacMoney only estimates the first year of new purchases.")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12).padding(.vertical, 8)
@@ -107,6 +115,18 @@ struct AssetsView: View {
                 plan = PlanBox(plan: AssetImport(csv: String(decoding: try Data(contentsOf: url), as: UTF8.self)))
             } catch { message = error.localizedDescription }
         }
+        .task(id: "\(business.uuid)|\(index.version)|\(year)") {
+            let report = ScheduleCReport(business: business, range: Day.date(year: year, month: 1, day: 1)...Day.date(year: year, month: 12, day: 31), context: context)
+            (equipment, missing) = (report.equipment, report.missingAssets)
+            if DemoTour.preset("assets.create") != nil {
+                equipment = DemoTour.samplePurchases(model: business.persistentModelID)
+                missing = equipment
+                if DemoTour.preset("assets.create") == "sheet", assetRequest == nil {
+                    assetRequest = AssetRequest(business: business, purchases: equipment, selected: Set(equipment.prefix(2).map(\.id)))
+                }
+            }
+        }
+        .sheet(item: $assetRequest) { CreateAssetSheet(request: $0) }
         .sheet(item: $plan) { box in
             AssetImportSheet(business: business, plan: box.plan, existing: assets) { summary in
                 imports += 1
@@ -181,16 +201,16 @@ struct AssetsView: View {
 
     private func table(_ rows: [AssetRow]) -> some View {
         FastTable(rows: rows, columns: [
-            FastColumn("Asset", width: 210, min: 140, max: 520, text: { $0.disposed == nil ? $0.name : "\($0.name) (retired)" },
+            FastColumn("Asset", width: 210, min: 116, max: 520, text: { $0.disposed == nil ? $0.name : "\($0.name) (retired)" },
                        style: { r in
                            FastCellStyle(dimmed: r.disposed != nil,
                                          tooltip: [r.name, r.disposed.map { "Retired \(Day.string($0))" }, r.notes.isEmpty ? nil : r.notes]
                                              .compactMap { $0 }.joined(separator: "\n"))
                        })
                 .sortedText { $0.name },
-            FastColumn("In Service", width: 92, min: 88, max: 110, monospaced: true, text: { Day.string($0.placed) })
+            FastColumn("In Service", width: 88, min: 76, max: 110, monospaced: true, text: { Day.string($0.placed) })
                 .sorted { $0.placed ?? .distantPast },
-            FastColumn("Method", width: 110, min: 70, text: { $0.method }, style: { FastCellStyle(dimmed: true, tooltip: $0.method) })
+            FastColumn("Method", width: 110, min: 46, text: { $0.method }, style: { FastCellStyle(dimmed: true, tooltip: $0.method) })
                 .sortedText { $0.method },
             money("Cost") { $0.cost },
             money(String(year), id: "Year", help: "Depreciation for the tax year. An asterisk marks an estimate.",
@@ -206,13 +226,17 @@ struct AssetsView: View {
 
     private func money(_ title: String, id: String? = nil, help: String? = nil, text: ((AssetRow) -> String)? = nil,
                        style: ((AssetRow) -> FastCellStyle)? = nil, value: @escaping (AssetRow) -> Int) -> FastColumn<AssetRow> {
-        FastColumn(title, id: id, width: 88, min: 80, max: 130, align: .right, monospaced: true, help: help,
+        FastColumn(title, id: id, width: 88, min: 76, max: 130, align: .right, monospaced: true, help: help,
                    text: text ?? { Cents.string(value($0)) }, style: style)
             .sorted(by: value, descendingFirst: true)
     }
 
     private func askToDelete(_ ids: Set<PersistentIdentifier>) {
         deleting = assets.first { ids.contains($0.persistentModelID) }
+    }
+
+    private func createAssets() {
+        assetRequest = AssetRequest(business: business, purchases: equipment, selected: Set(missing.prefix(1).map(\.id)))
     }
 
     private func add() {
@@ -253,6 +277,13 @@ private struct AssetDetail: View {
     @State private var cost = ""
     @State private var prior = ""
     @State private var years: [YearRow] = []
+    @State private var purchases: [Source] = []
+
+    /// A purchase the asset is linked to.
+    struct Source: Identifiable {
+        let id: UUID
+        let title: String
+    }
 
     struct YearRow: Identifiable {
         let id = UUID()
@@ -304,6 +335,23 @@ private struct AssetDetail: View {
                 }
                 .font(.callout)
             }
+            if !purchases.isEmpty {
+                Section("Purchases") {
+                    ForEach(purchases) { p in
+                        HStack {
+                            Text(p.title).lineLimit(1)
+                            Spacer()
+                            Button("Unlink") {
+                                asset.sources.remove(p.id)
+                                purchases.removeAll { $0.id == p.id }
+                                try? context.save()
+                            }
+                            .controlSize(.small)
+                            .help("The purchase stays, and shows as not in Assets. The asset's cost doesn't change.")
+                        }
+                    }
+                }
+            }
             Section("Disposal and notes") {
                 Toggle("Sold, scrapped or no longer used", isOn: Binding(get: { asset.disposedDate != nil },
                                                                         set: { asset.disposedDate = $0 ? Day.today : nil }))
@@ -321,6 +369,7 @@ private struct AssetDetail: View {
             prior = asset.priorDepreciationCents == 0 ? "" : Cents.plain(asset.priorDepreciationCents)
             years = asset.yearAmounts.sorted { $0.key < $1.key }.map { YearRow(year: $0.key, amount: Cents.plain($0.value), estimated: asset.estimatedYears.contains($0.key)) }
         }
+        .task(id: asset.sourceUUIDs) { purchases = sources() }
         .onChange(of: years.map { "\($0.year)=\($0.amount)=\($0.estimated)" }) {
             var amounts: [Int: Int] = [:]
             for row in years { if let c = Cents.parse(row.amount), c != 0 { amounts[row.year, default: 0] += abs(c) } }
@@ -329,5 +378,19 @@ private struct AssetDetail: View {
             try? context.save()
         }
         .onDisappear { try? context.save() }
+    }
+
+    private func sources() -> [Source] {
+        asset.sources.compactMap { id -> (Date, Source)? in
+            if let e = try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.uuid == id })).first {
+                let payee = (e.splitParent ?? e).payee?.name ?? "Transaction"
+                return (e.date, Source(id: id, title: "\(Day.string(e.date))  \(payee)  \(Cents.string(abs(e.amountCents)))"))
+            }
+            if let i = try? context.fetch(FetchDescriptor<PurchaseItem>(predicate: #Predicate { $0.uuid == id })).first {
+                return (i.purchase?.chargeDate ?? i.created, Source(id: id, title: "\(i.shortName)  \(Cents.string(i.amountCents))"))
+            }
+            return nil
+        }
+        .sorted { $0.0 < $1.0 }.map(\.1)
     }
 }
