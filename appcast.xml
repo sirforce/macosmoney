@@ -6,6 +6,22 @@
     <description>MacMoney updates</description>
     <language>en</language>
     <item>
+      <title>MacMoney 0.18.0</title>
+      <pubDate>Wed, 23 Dec 2026 13:07:49 GMT</pubDate>
+      <sparkle:version>50</sparkle:version>
+      <sparkle:shortVersionString>0.18.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+<ul>
+<li><b>Everything for a Vehicle in One List:</b> <b>Vehicles &amp; Mileage</b> now shows a vehicle's transactions and trips together, for one year or all years. Double-click a transaction to open it in its register, or right-click to change its type of cost or remove it from the vehicle. A note explains any cost that isn't counted on Schedule C.</li>
+<li><b>Find Car Expenses With No Vehicle:</b> Choose <b>No Vehicle</b> to see car and truck expenses that aren't assigned yet, and right-click to assign them.</li>
+<li><b>Export:</b> Save the vehicle list as a CSV file for a spreadsheet or your accountant.</li>
+<li><b>New Register View:</b> <b>Unreconciled + last 30 days</b> shows everything not reconciled yet, plus all recent activity.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/sirforce/macosmoney/releases/download/v0.18.0/MacMoney-0.18.0.dmg" length="17937200" type="application/octet-stream" sparkle:edSignature="RypmbjOWhxbjSOgG0H7mmVKiiBic9ZfUkV+LgAvK1m+/jHoM/Exh+Twy7od3KWRTyc+5MsDnjIyZxXk2fWHcDw=="/>
+    </item>
+    <item>
       <title>MacMoney 0.17.1</title>
       <pubDate>Wed, 23 Dec 2026 05:25:59 GMT</pubDate>
       <sparkle:version>48</sparkle:version>
