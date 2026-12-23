@@ -201,16 +201,16 @@ struct AssetsView: View {
 
     private func table(_ rows: [AssetRow]) -> some View {
         FastTable(rows: rows, columns: [
-            FastColumn("Asset", width: 210, min: 116, max: 520, text: { $0.disposed == nil ? $0.name : "\($0.name) (retired)" },
+            FastColumn("Asset", width: 210, min: 110, max: 520, text: { $0.disposed == nil ? $0.name : "\($0.name) (retired)" },
                        style: { r in
                            FastCellStyle(dimmed: r.disposed != nil,
                                          tooltip: [r.name, r.disposed.map { "Retired \(Day.string($0))" }, r.notes.isEmpty ? nil : r.notes]
                                              .compactMap { $0 }.joined(separator: "\n"))
                        })
                 .sortedText { $0.name },
-            FastColumn("In Service", width: 88, min: 76, max: 110, monospaced: true, text: { Day.string($0.placed) })
+            FastColumn("In Service", width: 100, min: 76, max: 110, monospaced: true, text: { Day.string($0.placed) })
                 .sorted { $0.placed ?? .distantPast },
-            FastColumn("Method", width: 110, min: 46, text: { $0.method }, style: { FastCellStyle(dimmed: true, tooltip: $0.method) })
+            FastColumn("Method", width: 110, min: 44, text: { $0.method }, style: { FastCellStyle(dimmed: true, tooltip: $0.method) })
                 .sortedText { $0.method },
             money("Cost") { $0.cost },
             money(String(year), id: "Year", help: "Depreciation for the tax year. An asterisk marks an estimate.",
@@ -226,7 +226,7 @@ struct AssetsView: View {
 
     private func money(_ title: String, id: String? = nil, help: String? = nil, text: ((AssetRow) -> String)? = nil,
                        style: ((AssetRow) -> FastCellStyle)? = nil, value: @escaping (AssetRow) -> Int) -> FastColumn<AssetRow> {
-        FastColumn(title, id: id, width: 88, min: 76, max: 130, align: .right, monospaced: true, help: help,
+        FastColumn(title, id: id, width: 92, min: 84, max: 130, align: .right, monospaced: true, help: help,
                    text: text ?? { Cents.string(value($0)) }, style: style)
             .sorted(by: value, descendingFirst: true)
     }

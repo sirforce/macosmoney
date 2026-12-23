@@ -2,6 +2,10 @@
 
 Newest first. `tools/release/publish.sh` copies a version's section into its GitHub release and into the update window MacMoney shows, so write each entry for someone using the app.
 
+## 0.17.1
+
+- **Amounts No Longer Cut Off in Assets:** Costs of $10,000 or more could be shortened, even in a large window. Columns in **Assets** and **Vehicles & Mileage** now adjust when the window changes size, and names shorten before amounts do.
+
 ## 0.17.0
 
 - **Create Assets from Purchases:** Bought equipment for the business? Click **Create Assets…** on **Schedule C** or **Assets**, or right-click transactions and choose **Create Asset…**. MacMoney fills in the name, date and cost. Several payments, such as a deposit and its balance, can make one asset, and you can link a purchase to an asset that's already in your list.

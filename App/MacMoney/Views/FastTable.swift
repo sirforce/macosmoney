@@ -104,6 +104,11 @@ struct FastTable<Row: Identifiable>: NSViewRepresentable where Row.ID: Hashable 
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
         c.table = table
+        if fitsWidth {
+            scroll.contentView.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(c, selector: #selector(Coordinator.widthChanged), name: NSView.frameDidChangeNotification,
+                                                   object: scroll.contentView)
+        }
         c.apply(self)
         return scroll
     }
@@ -163,10 +168,25 @@ struct FastTable<Row: Identifiable>: NSViewRepresentable where Row.ID: Hashable 
             }
         }
 
+        @objc func widthChanged() {
+            // After the resize finishes, since changing columns lays the table out again.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let table = self.table else { return }
+                self.fitColumns(table)
+            }
+        }
+
+        /// Fits the columns to the space when they overflow it, or are still squeezed from a time there
+        /// was less (judged by the date and amount columns). Otherwise widths the user has set stay.
         private func fitColumns(_ table: NSTableView) {
-            guard let room = table.enclosingScrollView?.contentView.bounds.width, room > 0, table.frame.width > room + 1 else { return }
-            for tc in table.tableColumns { if let c = columnsByID[tc.identifier.rawValue] { tc.width = c.width } }
-            table.sizeToFit()
+            let shown = table.tableColumns.filter { !$0.isHidden }.compactMap { tc in columnsByID[tc.identifier.rawValue].map { (tc, $0) } }
+            guard let room = table.enclosingScrollView?.contentView.bounds.width, room > 0, !shown.isEmpty else { return }
+            let gaps = table.rect(ofColumn: table.numberOfColumns - 1).maxX - shown.reduce(0) { $0 + $1.0.width }
+            let now = shown.reduce(gaps) { $0 + $1.0.width }
+            guard now > room + 1 || (now < room + 1 && shown.contains { $0.0.width < $0.1.width - 1 && $0.1.monospaced }) else { return }
+            let widths = FastTableFit.widths(shown.map { .init(ideal: $0.1.width, min: $0.1.minWidth, isAmount: $0.1.alignment == .right) }, room: room - gaps)
+            for ((tc, _), w) in zip(shown, widths) where abs(tc.width - w) > 0.5 { tc.width = w }
+            if widths.reduce(gaps, +) < room - 1 { table.sizeToFit() }   // share out what's left over
         }
 
         private func resort() {
@@ -338,6 +358,26 @@ struct FastCellStyle {
     /// Colored tag pill badges shown instead of plain text.
     var tags: [FastTagPill]?
     var tooltip: String?
+}
+
+/// Narrows columns to fit: text first, amounts only when text is as narrow as it goes, because a
+/// cut-off name can still be read but a cut-off amount can't.
+enum FastTableFit {
+    struct Column { let ideal: CGFloat, min: CGFloat, isAmount: Bool }
+
+    static func widths(_ columns: [Column], room: CGFloat) -> [CGFloat] {
+        var out = columns.map(\.ideal)
+        for amounts in [false, true] {
+            let over = out.reduce(0, +) - room
+            guard over > 0 else { break }
+            let give = columns.map { $0.isAmount == amounts ? Swift.max(0, $0.ideal - $0.min) : 0 }
+            let total = give.reduce(0, +)
+            guard total > 0 else { continue }
+            let share = Swift.min(1, over / total)
+            for i in out.indices { out[i] -= give[i] * share }
+        }
+        return out
+    }
 }
 
 enum FastMenuItem {

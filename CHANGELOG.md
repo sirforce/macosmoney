@@ -2,6 +2,11 @@
 
 All notable changes to MacMoney are documented here. User-facing release notes for the in-app Sparkle updater and GitHub releases also live in [docs/release-notes.md](docs/release-notes.md).
 
+## [0.17.1] - 2026-12-23
+
+### Fixed
+- **Column widths (`FastTable.fitsWidth`):** the lists in **Assets** and **Vehicles & Mileage** fit their columns again when the window changes size. Names shorten before amounts do, so amounts of $10,000 or more in **Assets** are no longer cut off.
+
 ## [0.17.0] - 2026-12-22
 
 ### Added

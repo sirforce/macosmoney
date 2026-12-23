@@ -175,6 +175,14 @@ final class TaxPrepTests: XCTestCase {
         XCTAssertTrue(FirstYearDepreciation.isMidQuarter(assets: [spring], adding: 100_00, placed: fall), "Section 179 cost doesn't count")
     }
 
+    func testColumnsNarrowTextBeforeAmounts() {
+        let name = FastTableFit.Column(ideal: 200, min: 100, isAmount: false), amount = FastTableFit.Column(ideal: 90, min: 80, isAmount: true)
+        XCTAssertEqual(FastTableFit.widths([name, amount], room: 400), [200, 90], "nothing changes when there's room")
+        XCTAssertEqual(FastTableFit.widths([name, amount], room: 240), [150, 90])
+        XCTAssertEqual(FastTableFit.widths([name, amount], room: 185), [100, 85])
+        XCTAssertEqual(FastTableFit.widths([name, amount], room: 50), [100, 80], "never below the minimums")
+    }
+
     func testVehicleReminders() {
         func says(_ standard: Bool, _ miles: Int, _ costs: [VehicleExpense: Int]) -> Bool {
             Vehicle.reminder(usesStandardRate: standard, businessTenths: miles, costs: costs) != nil
